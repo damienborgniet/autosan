@@ -11,6 +11,9 @@ AddDefaultCharset UTF-8
   # RewriteCond %{HTTP_HOST} !^www\. [NC]
   # RewriteRule ^ https://www.autosan.be%{REQUEST_URI} [L,R=301]
 
+  # Sauvegarde de l'ancien site : jamais accessible depuis le web
+  RewriteRule ^backup(/|$) - [F,L]
+
   # Ne jamais servir de fichiers sensibles
   RewriteRule (^|/)\.(?!well-known/) - [F,L]
   RewriteRule \.(sqlite|sql|db|log|ini|bak)$ - [F,L]

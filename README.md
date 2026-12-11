@@ -57,6 +57,8 @@ Chaque push sur `main` vérifie la syntaxe PHP puis envoie le site par FTP (work
 2. Créer **une seule fois** `config.php` sur le serveur (jamais versionné, jamais écrasé par le déploiement) en suivant la rubrique « Mise en ligne sur OVH ».
 3. Le déploiement envoie `app/` → `/app/`, `public/` → `/www/`, plus `.ovhconfig` et `data/.htaccess` à la racine. La base (`data/*.sqlite`) et les photos envoyées depuis le CMS ne sont jamais touchées.
 
+Au tout premier déploiement (ni `media/` ni fichier de suivi sur le serveur), `www/` est vidé de l'ancien site, **sauf le dossier `www/backup/`** qui doit exister (sinon le nettoyage est annulé). Ce nettoyage ne se reproduit jamais ensuite. `/backup/` n'est de toute façon jamais servi par le web (règle dans `.htaccess`).
+
 Le premier déploiement envoie tous les fichiers (plusieurs centaines d'images) et peut durer quelques minutes ; les suivants n'envoient que ce qui a changé.
 
 ## Passer à MySQL
