@@ -1,4 +1,4 @@
-# Déploiement automatique du site sur l'hébergement OVH (FTP) à chaque push sur main.
+# Déploiement du site sur l'hébergement OVH par FTP (le serveur OVH refuse FTPS : « 500 This security scheme is not implemented »).
 #
 # Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
 #   FTP_SERVER    ex. ftp.cluster103.hosting.ovh.net
@@ -14,9 +14,9 @@
 # l'action ne retire que les fichiers qu'elle a elle-même déployés et qui ont disparu du dépôt.
 name: Déploiement OVH
 
+# Lancement manuel uniquement (onglet Actions > Déploiement OVH > Run workflow).
+# Pour déployer à chaque push sur main, ajouter sous « on: » :  push: { branches: [main] }
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -60,7 +60,7 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           local-dir: ./app/
           server-dir: ./app/
           state-name: .ftp-deploy-sync-state-app.json
@@ -71,7 +71,7 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           local-dir: ./public/
           server-dir: ./www/
           state-name: .ftp-deploy-sync-state-www.json
@@ -86,7 +86,7 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           local-dir: ./_racine/
           server-dir: ./
           state-name: .ftp-deploy-sync-state-racine.json
