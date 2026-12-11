@@ -235,6 +235,31 @@ main:has(.guarantees-band) + .site-footer { margin-top: 0; }
 /* ---------- Stock (liste) ---------- */
 #cars-list h1 { font-size: 40px; line-height: 48px; font-weight: 500; margin: 0 0 60px; }
 #cars-list .empty { font-size: 18px; }
+#cars-list .empty a { color: var(--red-dark); text-decoration: underline; }
+
+/* Filtres de la liste des occasions */
+.car-filters {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 14px 16px; align-items: end;
+  background: var(--grey-bg); border: 1px solid #ececec; border-radius: 6px; padding: 18px 20px; margin: -25px 0 20px;
+}
+.car-filter { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.car-filter label { font-size: 13px; font-weight: 600; color: var(--heading); }
+.car-filter select {
+  font-family: var(--font); font-size: 15px; color: #000; width: 100%; min-height: 44px;
+  padding: 8px 34px 8px 12px; border: 1px solid #8a8a8a; border-radius: 4px; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23333' stroke-width='1.8'/%3E%3C/svg%3E") right 12px center no-repeat;
+  -webkit-appearance: none; appearance: none;
+}
+.car-filter select:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; border-color: var(--heading); }
+.car-filter-actions { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+.car-filter-actions .btn { padding: 13px 18px; }
+.car-filter-reset { color: var(--heading); text-decoration: underline; font-size: 14px; white-space: nowrap; }
+.car-filters.is-live .car-filter-submit { display: none; }
+.cars-count { font-size: 15px; color: var(--text); margin: 0 0 25px; }
+#cars-results { transition: opacity .15s; }
+#cars-results.is-loading { opacity: .5; }
+@media (max-width: 1100px) { .car-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .car-filters { grid-template-columns: 1fr 1fr; padding: 15px; margin-top: -15px; } .car-filter:nth-child(1), .car-filter:nth-child(2), .car-filter:nth-child(5), .car-filter-actions { grid-column: 1 / -1; } }
 .car { display: flex; gap: 25px; padding: 0 0 15px; margin: 0 0 25px; border-bottom: 1px solid #eee; min-height: 155px; }
 .car .image-container { flex: 0 0 170px; width: 170px; align-self: flex-start; border-radius: 2px; overflow: hidden; background: rgba(0,0,0,.05); aspect-ratio: 250 / 188; }
 .car .image-container img { width: 100%; height: 100%; object-fit: cover; }

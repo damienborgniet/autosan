@@ -147,3 +147,66 @@ function car_meta_description(array $c): string
     $intro = mb_substr(plain_text($c['description']), 0, 120);
     return mb_substr(car_full_title($c) . " d'occasion à Braine-l'Alleud : $facts." . ($intro ? " $intro" : ''), 0, 160);
 }
+
+
+/* ---------------- Filtres et tri de la liste publique ---------------- */
+
+const CAR_PRICE_STEPS = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000];
+const CAR_SORTS = [
+    '' => 'Sélection du garage',
+    'recent' => 'Dernières annonces',
+    'prix-asc' => 'Prix croissant',
+    'prix-desc' => 'Prix décroissant',
+    'annee-desc' => 'Année : plus récente',
+    'annee-asc' => 'Année : plus ancienne',
+];
+
+/** Clé de tri de l'année de mise en circulation (« 05/2014 » → 201405). */
+function car_year_key(array $c): int
+{
+    return preg_match('#^(\d{1,2})/(\d{4})$#', (string)$c['first_registration'], $m) ? (int)$m[2] * 100 + (int)$m[1] : 0;
+}
+
+/** Valeurs de filtre validées contre ce qui existe réellement dans le stock. */
+function car_filters_from_query(array $cars, array $q): array
+{
+    $makes = array_values(array_unique(array_filter(array_column($cars, 'make'))));
+    $fuels = array_values(array_unique(array_filter(array_column($cars, 'fuel'))));
+    sort($makes, SORT_NATURAL | SORT_FLAG_CASE);
+    sort($fuels, SORT_NATURAL | SORT_FLAG_CASE);
+    $pick = fn($v, array $allowed) => in_array((string)$v, $allowed, true) ? (string)$v : '';
+    $steps = array_map('strval', CAR_PRICE_STEPS);
+    $f = [
+        'marque' => $pick($q['marque'] ?? '', $makes),
+        'carburant' => $pick($q['carburant'] ?? '', $fuels),
+        'prix_min' => (int)$pick($q['prix_min'] ?? '', $steps),
+        'prix_max' => (int)$pick($q['prix_max'] ?? '', $steps),
+        'tri' => isset(CAR_SORTS[(string)($q['tri'] ?? '')]) ? (string)($q['tri'] ?? '') : '',
+        'makes' => $makes,
+        'fuels' => $fuels,
+    ];
+    if ($f['prix_min'] && $f['prix_max'] && $f['prix_min'] > $f['prix_max']) [$f['prix_min'], $f['prix_max']] = [$f['prix_max'], $f['prix_min']];
+    $f['active'] = $f['marque'] !== '' || $f['carburant'] !== '' || $f['prix_min'] || $f['prix_max'] || $f['tri'] !== '';
+    return $f;
+}
+
+function car_filter(array $cars, array $f): array
+{
+    $out = array_values(array_filter($cars, function ($c) use ($f) {
+        if ($f['marque'] !== '' && $c['make'] !== $f['marque']) return false;
+        if ($f['carburant'] !== '' && $c['fuel'] !== $f['carburant']) return false;
+        if ($f['prix_min'] && ($c['price'] === null || $c['price'] < $f['prix_min'])) return false;
+        if ($f['prix_max'] && ($c['price'] === null || $c['price'] > $f['prix_max'])) return false;
+        return true;
+    }));
+    $byPrice = fn($a, $b, $dir) => ($a['price'] === null) <=> ($b['price'] === null) ?: $dir * ((int)$a['price'] <=> (int)$b['price']);
+    match ($f['tri']) {
+        'recent' => usort($out, fn($a, $b) => strcmp((string)$b['created_at'], (string)$a['created_at'])),
+        'prix-asc' => usort($out, fn($a, $b) => $byPrice($a, $b, 1)),
+        'prix-desc' => usort($out, fn($a, $b) => $byPrice($a, $b, -1)),
+        'annee-desc' => usort($out, fn($a, $b) => car_year_key($b) <=> car_year_key($a)),
+        'annee-asc' => usort($out, fn($a, $b) => car_year_key($a) <=> car_year_key($b)),
+        default => null,
+    };
+    return $out;
+}

@@ -140,6 +140,47 @@
     }
 
   });
+  /* ---- Filtres de la liste des occasions : résultats mis à jour sur place, sans rechargement ----
+     Sans JavaScript, le bouton « Filtrer » envoie le formulaire normalement. */
+  var filters = document.querySelector('[data-car-filters]');
+  var results = document.getElementById('cars-results');
+  if (filters && results && window.fetch && window.DOMParser) {
+    filters.classList.add('is-live');
+    var reset = filters.querySelector('.car-filter-reset');
+    var pending = 0;
+    var query = function () {
+      var p = new URLSearchParams();
+      Array.prototype.forEach.call(filters.elements, function (el) { if (el.name && el.value) p.set(el.name, el.value); });
+      return p.toString();
+    };
+    var update = function () {
+      var q = query(), url = '/occasions/' + (q ? '?' + q : ''), id = ++pending;
+      results.classList.add('is-loading');
+      fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+        if (id !== pending) return; // une réponse plus récente est attendue
+        var next = new DOMParser().parseFromString(html, 'text/html').getElementById('cars-results');
+        if (!next) { location.href = url; return; }
+        // On ne remplace que la liste : le message de comptage (role=status) est conservé et annoncé
+        var count = results.querySelector('.cars-count');
+        var nextCount = next.querySelector('.cars-count');
+        Array.prototype.slice.call(results.children).forEach(function (ch) { if (ch !== count) ch.remove(); });
+        Array.prototype.slice.call(next.children).forEach(function (ch) { if (!ch.classList.contains('cars-count')) results.appendChild(ch); });
+        if (count && nextCount) count.textContent = nextCount.textContent;
+        results.classList.remove('is-loading');
+        if (reset) reset.hidden = !q;
+        history.replaceState(null, '', url);
+      }).catch(function () { location.href = url; });
+    };
+    filters.addEventListener('change', update);
+    filters.addEventListener('submit', function (e) { e.preventDefault(); update(); });
+    if (reset) reset.addEventListener('click', function (e) {
+      e.preventDefault();
+      filters.reset();
+      Array.prototype.forEach.call(filters.elements, function (el) { if (el.tagName === 'SELECT') el.value = ''; });
+      update();
+    });
+  }
+
   /* ---- Statistiques de fréquentation (sans cookie ; voir app/lib/stats.php) ---- */
   (function () {
     if (document.body.hasAttribute('data-nostats') || !window.fetch) return;
