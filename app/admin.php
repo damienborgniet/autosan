@@ -46,27 +46,48 @@ function admin_logout(): string
 /** Création du premier compte, protégée par le jeton de config.php */
 function admin_install(): string
 {
-    if ((int)db_val('SELECT COUNT(*) FROM users') > 0) redirect('/admin/login/');
+    // Lien d'invitation : /admin/installation/?invitation=JETON (créé dans Admin → Comptes)
+    $invToken = (string)($_GET['invitation'] ?? post('invitation'));
+    $hasUsers = (int)db_val('SELECT COUNT(*) FROM users') > 0;
+    $inv = $invToken !== '' ? find_invitation($invToken) : null;
+    if ($hasUsers && !$inv) {
+        if ($invToken !== '') {
+            return admin_bare('Invitation', '<h1 style="font-size:20px;margin:0 0 12px">Invitation non valable</h1><p class="adm-flash warn">Ce lien d\'invitation a expiré ou a déjà été utilisé. Demandez un nouveau lien à l\'administrateur du site.</p><p><a href="/admin/login/">Aller à la page de connexion</a></p>');
+        }
+        redirect('/admin/login/');
+    }
     $token = (string)config('setup_token', '');
     $error = '';
-    $v = ['email' => '', 'name' => ''];
+    $v = ['email' => $inv['email'] ?? '', 'name' => $inv['name'] ?? ''];
     if (request_method() === 'POST') {
         csrf_check();
         $v = ['email' => mb_strtolower(clean_text(post('email'), 190)), 'name' => clean_text(post('name'), 100)];
         $pw = (string)post('password');
         if (rate_limited('setup:' . client_ip())) $error = 'Trop de tentatives. Réessayez dans 15 minutes.';
-        elseif ($token === '' || strlen($token) < 16) $error = "L'installation web est désactivée : renseignez « setup_token » (16 caractères minimum) dans config.php.";
-        elseif (!hash_equals($token, (string)post('token'))) { record_attempt('setup:' . client_ip()); $error = "Jeton d'installation incorrect."; }
+        elseif (!$inv && ($token === '' || strlen($token) < 16)) $error = "L'installation web est désactivée : renseignez « setup_token » (16 caractères minimum) dans config.php.";
+        elseif (!$inv && !hash_equals($token, (string)post('token'))) { record_attempt('setup:' . client_ip()); $error = "Jeton d'installation incorrect."; }
         elseif (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $error = 'Adresse e-mail invalide.';
+        elseif (db_val('SELECT COUNT(*) FROM users WHERE email = ?', [$v['email']])) $error = 'Un compte existe déjà avec cette adresse. Utilisez la page de connexion.';
         elseif ($p = password_problem($pw)) $error = $p;
         elseif ($pw !== (string)post('confirm')) $error = 'Les mots de passe ne correspondent pas.';
         else {
-            create_user($v['email'], $v['name'], $pw);
-            flash('ok', 'Compte administrateur créé. Vous pouvez vous connecter. Pensez à vider « setup_token » dans config.php.');
+            if ($inv) {
+                db_tx(function () use ($inv, $v, $pw) {
+                    // Usage unique : on marque l'invitation avant de créer le compte
+                    if (db_exec('UPDATE invitations SET used_at = ? WHERE id = ? AND used_at IS NULL', [now(), $inv['id']]) !== 1) throw new RuntimeException('Invitation déjà utilisée.');
+                    create_user($v['email'], $v['name'], $pw, $inv['role']);
+                });
+                flash('ok', 'Votre compte est créé. Connectez-vous avec votre adresse e-mail et votre mot de passe.');
+            } else {
+                create_user($v['email'], $v['name'], $pw, 'admin');
+                flash('ok', 'Compte administrateur créé. Vous pouvez vous connecter. Pensez à vider « setup_token » dans config.php.');
+            }
             redirect('/admin/login/');
         }
     }
-    return admin_bare('Installation', render('admin/install', ['error' => $error, 'v' => $v, 'enabled' => strlen($token) >= 16]));
+    return admin_bare($inv ? 'Créer votre compte' : 'Installation', render('admin/install', [
+        'error' => $error, 'v' => $v, 'enabled' => $inv || strlen($token) >= 16, 'inv' => $inv, 'invToken' => $inv ? $invToken : '',
+    ]));
 }
 
 /* ============================ Tableau de bord ============================ */
@@ -437,13 +458,40 @@ function admin_account(): string
                 flash('ok', 'Mot de passe modifié. Reconnectez-vous avec le nouveau.');
                 redirect('/admin/login/');
             }
+        } elseif (!is_admin($u)) {
+            flash('err', 'La gestion des comptes est réservée aux administrateurs.');
+        } elseif ($act === 'invite') {
+            $email = mb_strtolower(clean_text(post('email'), 190));
+            $role = (string)post('role');
+            if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) flash('err', 'Adresse e-mail invalide.');
+            elseif ($email !== '' && db_val('SELECT COUNT(*) FROM users WHERE email = ?', [$email])) flash('err', 'Un compte existe déjà avec cette adresse.');
+            else {
+                $tok = create_invitation($role, $email, (string)post('name'), $u['id']);
+                $base = (is_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+                // Le lien n'est affiché qu'une fois (seule son empreinte est conservée)
+                $_SESSION['new_invite'] = ['url' => $base . '/admin/installation/?invitation=' . $tok, 'role' => $role, 'email' => $email];
+                flash('ok', 'Invitation créée. Copiez le lien ci-dessous et envoyez-le : il est valable ' . INVITATION_DAYS . ' jours et ne fonctionne qu\'une fois.');
+            }
+        } elseif ($act === 'revoke') {
+            db_exec('DELETE FROM invitations WHERE id = ? AND used_at IS NULL', [(int)post('id')]);
+            flash('ok', 'Invitation annulée.');
+        } elseif ($act === 'role') {
+            $id = (int)post('id');
+            $role = (string)post('role');
+            if ($id === $u['id']) flash('err', 'Vous ne pouvez pas modifier votre propre rôle.');
+            elseif (!isset(ROLES[$role])) flash('err', 'Rôle inconnu.');
+            else {
+                // session_version + 1 : l'utilisateur est déconnecté et reprend ses nouveaux droits à la reconnexion
+                db_exec('UPDATE users SET role = ?, session_version = session_version + 1 WHERE id = ?', [$role, $id]);
+                flash('ok', 'Rôle modifié.');
+            }
         } elseif ($act === 'add') {
             $email = mb_strtolower(clean_text(post('email'), 190));
             $pw = (string)post('password');
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) flash('err', 'Adresse e-mail invalide.');
             elseif ($p = password_problem($pw)) flash('err', $p);
             elseif (db_val('SELECT COUNT(*) FROM users WHERE email = ?', [$email])) flash('err', 'Ce compte existe déjà.');
-            else { create_user($email, (string)post('name'), $pw); flash('ok', "Compte $email créé."); }
+            else { create_user($email, (string)post('name'), $pw, (string)post('role')); flash('ok', "Compte $email créé."); }
         } elseif ($act === 'delete') {
             $id = (int)post('id');
             if ($id === $u['id']) flash('err', 'Vous ne pouvez pas supprimer votre propre compte.');
@@ -451,15 +499,28 @@ function admin_account(): string
         }
         redirect('/admin/compte/');
     }
-    $users = db_all('SELECT id, email, name, last_login_at FROM users ORDER BY id');
-    return admin_layout('Comptes', render('admin/account', ['users' => $users, 'me' => $u]), $u);
+    $users = is_admin($u) ? db_all('SELECT id, email, name, role, last_login_at FROM users ORDER BY id') : [];
+    $invites = is_admin($u) ? db_all('SELECT id, role, email, name, created_at, expires_at FROM invitations WHERE used_at IS NULL AND expires_at > ? ORDER BY id DESC', [now()]) : [];
+    $newInvite = $_SESSION['new_invite'] ?? null;
+    unset($_SESSION['new_invite']);
+    return admin_layout(is_admin($u) ? 'Comptes' : 'Mon compte', render('admin/account', ['users' => $users, 'me' => $u, 'invites' => $invites, 'newInvite' => $newInvite]), $u);
+}
+
+/* ============================ Statistiques ============================ */
+
+function admin_stats(): string
+{
+    $u = require_admin();
+    $days = (int)($_GET['periode'] ?? 30);
+    if (!in_array($days, [7, 30, 90, 365], true)) $days = 30;
+    return admin_layout('Statistiques', render('admin/stats', ['r' => stats_report($days)]), $u);
 }
 
 /* ============================ Outils : sauvegarde & MySQL ============================ */
 
 function admin_tools(): string
 {
-    $u = require_admin();
+    $u = require_full_admin();
     $result = null;
     if (request_method() === 'POST') {
         csrf_check();

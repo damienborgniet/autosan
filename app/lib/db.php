@@ -11,6 +11,7 @@ function db(): PDO
     if ($pdo) return $pdo;
     $pdo = db_connect((string)config('db.driver', 'sqlite'));
     db_install_if_needed($pdo);
+    db_migrate($pdo);
     return $pdo;
 }
 
@@ -60,6 +61,28 @@ function db_install_if_needed(PDO $pdo): void
         $pdo->rollBack();
         throw $e;
     }
+}
+
+/**
+ * Mises à jour de structure des bases déjà installées (idempotentes).
+ * Une seule requête de contrôle par chargement de page tant que tout est à jour.
+ */
+function db_migrate(PDO $pdo): void
+{
+    try {
+        $pdo->query('SELECT 1 FROM stats_salt LIMIT 1');
+        return; // dernière migration déjà appliquée
+    } catch (PDOException $e) {
+        // à appliquer
+    }
+    try {
+        $pdo->query('SELECT role FROM users LIMIT 1');
+    } catch (PDOException $e) {
+        // Comptes existants : administrateurs
+        $pdo->exec("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'admin'");
+    }
+    // Les CREATE TABLE IF NOT EXISTS du schéma ajoutent les nouvelles tables sans toucher aux autres
+    db_run_sql_file($pdo, APP_DIR . '/schema/' . db_driver($pdo) . '.sql');
 }
 
 function db_run_sql_file(PDO $pdo, string $file): void
@@ -139,7 +162,7 @@ function db_in(array $values): string
 
 /* ---------------- Migration SQLite → MySQL ---------------- */
 
-const DB_TABLES = ['users', 'settings', 'pages', 'media', 'cars', 'car_images', 'submissions'];
+const DB_TABLES = ['users', 'settings', 'pages', 'media', 'cars', 'car_images', 'submissions', 'invitations', 'stats_hits'];
 
 /**
  * Copie toutes les données de la base actuelle vers une base MySQL vide.

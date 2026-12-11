@@ -140,4 +140,42 @@
     }
 
   });
+  /* ---- Statistiques de fréquentation (sans cookie ; voir app/lib/stats.php) ---- */
+  (function () {
+    if (document.body.hasAttribute('data-nostats') || !window.fetch) return;
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+    var ret = null; // « visiteur qui revient » : seulement si les cookies ont été acceptés
+    try {
+      if (localStorage.getItem('autosan-cookie-consent') === 'accepted') {
+        ret = sessionStorage.getItem('autosan-ret');
+        if (ret === null) {
+          var last = +localStorage.getItem('autosan-last-visit') || 0;
+          ret = last && Date.now() - last < 395 * 864e5 ? '1' : '0';
+          sessionStorage.setItem('autosan-ret', ret);
+        }
+        localStorage.setItem('autosan-last-visit', String(Date.now()));
+        ret = +ret;
+      } else {
+        localStorage.removeItem('autosan-last-visit'); // refus ou pas de choix : rien n'est conservé
+      }
+    } catch (e) { ret = null; }
+
+    var hit = null, shown = Date.now(), total = 0, visible = !document.hidden;
+    fetch('/stats/vue/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true,
+      body: JSON.stringify({ p: location.pathname, r: document.referrer, ret: ret })
+    }).then(function (r) { return r.json(); }).then(function (d) { if (d && d.h) hit = d.h; }).catch(function () {});
+
+    var send = function () {
+      if (visible) { total += Date.now() - shown; shown = Date.now(); }
+      if (!hit || total < 1000) return;
+      var body = JSON.stringify({ h: hit, t: total });
+      if (navigator.sendBeacon) navigator.sendBeacon('/stats/duree/', new Blob([body], { type: 'application/json' }));
+      else fetch('/stats/duree/', { method: 'POST', body: body, keepalive: true, headers: { 'Content-Type': 'application/json' } });
+    };
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { send(); visible = false; } else { visible = true; shown = Date.now(); }
+    });
+    window.addEventListener('pagehide', send);
+  })();
 })();

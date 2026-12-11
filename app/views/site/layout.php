@@ -50,7 +50,7 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
 <link rel="stylesheet" href="<?= e($asset('site.css')) ?>">
 <?= $ld ?>
 </head>
-<body>
+<body<?= http_response_code() === 404 ? ' data-nostats' : '' ?>>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="site-header<?= $isHome ? ' is-home' : '' ?>" id="site-header">
   <div class="header-inner">
