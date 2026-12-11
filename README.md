@@ -49,6 +49,16 @@ Pour créer le premier compte admin, au choix :
 
 **Sauvegardes** : admin → *Sauvegarde & base* → *Télécharger une sauvegarde (.sql)*, plus le dossier `www/media/` par FTP. Avec SQLite, copier le dossier `data/` suffit aussi.
 
+## Déploiement automatique (GitHub Actions)
+
+Chaque push sur `main` vérifie la syntaxe PHP puis envoie le site par FTP (workflow `.github/workflows/deploy.yml`). Il peut aussi être lancé à la main : onglet *Actions* → *Déploiement OVH* → *Run workflow*.
+
+1. Dans GitHub : *Settings → Secrets and variables → Actions → New repository secret*, créer `FTP_SERVER`, `FTP_USERNAME` et `FTP_PASSWORD`.
+2. Créer **une seule fois** `config.php` sur le serveur (jamais versionné, jamais écrasé par le déploiement) en suivant la rubrique « Mise en ligne sur OVH ».
+3. Le déploiement envoie `app/` → `/app/`, `public/` → `/www/`, plus `.ovhconfig` et `data/.htaccess` à la racine. La base (`data/*.sqlite`) et les photos envoyées depuis le CMS ne sont jamais touchées.
+
+Le premier déploiement envoie tous les fichiers (plusieurs centaines d'images) et peut durer quelques minutes ; les suivants n'envoient que ce qui a changé.
+
 ## Passer à MySQL
 
 Le site fonctionne en SQLite (un fichier). Pour passer à MySQL :

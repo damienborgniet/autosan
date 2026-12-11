@@ -1,0 +1,92 @@
+# Déploiement automatique du site sur l'hébergement OVH (FTP) à chaque push sur main.
+#
+# Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
+#   FTP_SERVER    ex. ftp.cluster103.hosting.ovh.net
+#   FTP_USERNAME  identifiant FTP
+#   FTP_PASSWORD  mot de passe FTP
+#
+# Correspondance avec la racine de l'hébergement OVH (voir README) :
+#   app/            -> /app/
+#   public/         -> /www/
+#   .ovhconfig, data/.htaccess -> /
+# Jamais envoyés : config.php (propre au serveur), data/*.sqlite (la base), public/media/share (collages générés).
+# Les fichiers ajoutés sur le serveur (photos envoyées depuis le CMS) ne sont jamais supprimés :
+# l'action ne retire que les fichiers qu'elle a elle-même déployés et qui ont disparu du dépôt.
+name: Déploiement OVH
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ovh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    name: Vérifier le code PHP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - name: Syntaxe PHP
+        run: |
+          set -e
+          find app public scripts config.sample.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+          echo "Syntaxe PHP valide"
+
+  deployer:
+    name: Envoyer sur le FTP
+    needs: verifier
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Préparer la racine (.ovhconfig, data/.htaccess)
+        run: |
+          mkdir -p _racine/data
+          cp .ovhconfig _racine/.ovhconfig
+          cp data/.htaccess _racine/data/.htaccess
+
+      - name: Code de l'application -> /app/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./app/
+          server-dir: ./app/
+          state-name: .ftp-deploy-sync-state-app.json
+
+      - name: Site public -> /www/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./public/
+          server-dir: ./www/
+          state-name: .ftp-deploy-sync-state-www.json
+          exclude: |
+            **/.git*
+            **/.git*/**
+            media/share/**
+
+      - name: Racine (.ovhconfig, data/.htaccess) -> /
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./_racine/
+          server-dir: ./
+          state-name: .ftp-deploy-sync-state-racine.json
