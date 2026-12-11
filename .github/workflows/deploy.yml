@@ -70,13 +70,13 @@ jobs:
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           set -uo pipefail
           sudo apt-get install -y -qq lftp > /dev/null
-          L() { lftp -u "$FTP_USERNAME" "$FTP_SERVER" -e "set ftp:ssl-allow no; set net:max-retries 2; set net:timeout 20; $1; bye"; }
+          L() { lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "$FTP_SERVER" -e "set ftp:ssl-allow no; set ftp:passive-mode on; set net:max-retries 2; set net:timeout 20; $1; bye"; }
 
-          liste="$(L 'cls -1 -a -F www/' 2>/dev/null)" || { echo "::error::Impossible de lister www/ : connexion FTP refusée"; exit 1; }
+          liste="$(L 'cls -1 -a -F www/' 2>&1)" || { echo "Réponse du serveur :"; echo "$liste"; echo "::error::Impossible de lister www/ : voir la réponse du serveur ci-dessus"; exit 1; }
           echo "Contenu actuel de www/ :"; echo "$liste"
 
           # Le nettoyage n'a lieu qu'une seule fois : jamais si le site a déjà été déployé
@@ -99,7 +99,7 @@ jobs:
 
           echo "Suppression de l'ancien site dans www/ (backup/ conservé)..."
           L 'mirror -R --delete --exclude-glob backup/ _vide www' || { echo "::error::Échec du nettoyage"; exit 1; }
-          apres="$(L 'cls -1 -F www/' 2>/dev/null)"
+          apres="$(L 'cls -1 -F www/' 2>&1)"
           echo "Contenu de www/ après nettoyage :"; echo "$apres"
           echo "$apres" | grep -qE '(^|/)backup/$' || { echo "::error::backup/ a disparu !"; exit 1; }
 
