@@ -29,11 +29,13 @@
     var f = fieldOf(input);
     if (!f) return;
     var span = f.querySelector('.field-error');
-    if (!msg) { f.classList.remove('has-error'); if (span) span.remove(); input.removeAttribute('aria-invalid'); return; }
-    if (!span) { span = el('span', 'field-error'); span.id = 'e-' + (input.name || ++uid); f.appendChild(span); }
+    if (!msg) { f.classList.remove('has-error'); if (span) span.remove(); input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); return; }
+    if (!span) { span = el('span', 'field-error'); f.appendChild(span); }
+    if (!span.id) span.id = 'e-' + (input.name || input.id || ++uid);
     span.textContent = msg;
     f.classList.add('has-error');
     input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', span.id); // message d'erreur lu avec le champ (WCAG 1.3.1 / 3.3.1)
   }
 
   /* ---------- Fenêtre déroulante commune (sélecteurs et calendrier) ---------- */
@@ -410,7 +412,7 @@
     if (m && !m.value.trim()) need(form.querySelector('#p-marque') || m, 'Choisissez une marque.');
     if (mo && !mo.value.trim()) need(form.querySelector('#p-modele') || mo, 'Choisissez un modèle.');
     var consent = form.querySelector('[name="consent"]');
-    if (consent && !consent.checked) { var f = fieldOf(consent); f.classList.add('has-error'); if (!f.querySelector('.field-error')) f.appendChild(el('span', 'field-error', 'Vous devez accepter le traitement de vos données pour envoyer la demande.')); bad.push(consent); }
+    if (consent && !consent.checked) need(consent, 'Vous devez accepter le traitement de vos données pour envoyer la demande.');
     if (bad.length) {
       ev.preventDefault();
       var first = bad[0]; first.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -420,6 +422,6 @@
     var sub = form.querySelector('.btn-submit'); if (sub) { sub.disabled = true; sub.textContent = 'Envoi en cours…'; }
   });
   if (form.querySelector('[name="consent"]')) form.querySelector('[name="consent"]').addEventListener('change', function (e) {
-    if (e.target.checked) { var f = fieldOf(e.target); f.classList.remove('has-error'); var s = f.querySelector('.field-error'); if (s) s.remove(); }
+    if (e.target.checked) setError(e.target, '');
   });
 })();

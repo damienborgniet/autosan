@@ -80,7 +80,7 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
   </div>
 </footer>
 <?php if ($s['cookies']['text']): ?>
-<div class="cookie-bar" role="region" aria-label="Cookies" hidden>
+<div class="cookie-bar" role="region" aria-label="Consentement aux cookies" hidden>
   <p>
     <span class="cookie-text"><?= e($s['cookies']['text']) ?></span>
     <span class="cookie-actions">

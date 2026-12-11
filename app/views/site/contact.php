@@ -21,7 +21,7 @@ $map = str_starts_with($c['mapUrl'], 'https://umap.openstreetmap.fr/') ? $c['map
   </address>
 
   <?php if ($s['hours']): ?>
-    <div class="hours-wrap">
+    <div class="hours-wrap" tabindex="0" role="region" aria-label="Heures d'ouverture (tableau défilant)">
       <table class="hours">
         <caption class="sr-only">Heures d'ouverture</caption>
         <thead><tr><?php foreach ($s['hours'] as $h): ?><th scope="col"><?= e($h['day']) ?></th><?php endforeach ?></tr></thead>

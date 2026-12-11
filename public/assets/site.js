@@ -3,6 +3,23 @@
   'use strict';
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* Bouton « Pause / Lecture » pour toute animation automatique de plus de 5 s (WCAG 2.2.2) */
+  var ICON_PAUSE = '<svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="2" y="1" width="3.5" height="12"/><rect x="8.5" y="1" width="3.5" height="12"/></svg>';
+  var ICON_PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 1l10 6-10 6z"/></svg>';
+  function pauseButton(container, what, onToggle, before) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'anim-toggle';
+    var paused = false;
+    var render = function () {
+      b.innerHTML = (paused ? ICON_PLAY : ICON_PAUSE) + '<span>' + (paused ? 'Lecture' : 'Pause') + '</span>';
+      b.setAttribute('aria-label', (paused ? 'Relancer ' : 'Mettre en pause ') + what);
+    };
+    b.addEventListener('click', function () { paused = !paused; render(); onToggle(paused); });
+    render();
+    if (before) container.insertBefore(b, before); else container.appendChild(b);
+    return { isPaused: function () { return paused; } };
+  }
+
   /* ---- En-tête : fond au défilement + menu mobile ---- */
   var header = document.getElementById('site-header');
   if (header) {
@@ -17,8 +34,19 @@
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       toggle.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
     };
-    toggle.addEventListener('click', function () { setOpen(!header.classList.contains('is-open')); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    // Menu mobile ouvert : le reste de la page devient inerte, pour que le focus clavier
+    // ne parte pas derrière le menu plein écran (WCAG 2.4.3 / 2.4.11).
+    var behind = document.querySelectorAll('main, .site-footer, .cookie-bar, .skip-link');
+    var setOpenA11y = function (open) {
+      setOpen(open);
+      behind.forEach(function (el) { if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
+    };
+    toggle.addEventListener('click', function () { setOpenA11y(!header.classList.contains('is-open')); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && header.classList.contains('is-open')) { setOpenA11y(false); toggle.focus(); }
+    });
+    // Repassage en desktop alors que le menu était ouvert : on libère la page
+    window.matchMedia('(min-width: 1025px)').addEventListener('change', function (m) { if (m.matches) setOpenA11y(false); });
   }
 
   /* ---- Vidéo du bandeau d'accueil : retirée si le visiteur limite les animations ou ses données ---- */
@@ -31,6 +59,9 @@
       heroVideo.muted = true; // garantie supplémentaire : jamais de son
       var p = heroVideo.play && heroVideo.play();
       if (p && p.catch) p.catch(function () {}); // lecture auto refusée : l'image de fond reste visible
+      pauseButton(heroVideo.parentNode, 'la vidéo de fond', function (paused) {
+        if (paused) heroVideo.pause(); else { var q = heroVideo.play(); if (q && q.catch) q.catch(function () {}); }
+      });
     }
   }
 
@@ -40,12 +71,15 @@
     var KEY = 'autosan-cookie-consent';
     var stored = null;
     try { stored = localStorage.getItem(KEY); } catch (e) {}
-    if (!stored) bar.hidden = false;
+    // Hauteur du bandeau exposée au CSS : le défilement vers un élément focalisé en tient compte (WCAG 2.4.11)
+    var setCookieH = function () { document.documentElement.style.setProperty('--cookie-h', bar.hidden ? '0px' : bar.offsetHeight + 'px'); };
+    if (!stored) { bar.hidden = false; setCookieH(); window.addEventListener('resize', setCookieH); }
     bar.addEventListener('click', function (e) {
       var v = e.target.getAttribute && e.target.getAttribute('data-consent');
       if (!v) return;
       try { localStorage.setItem(KEY, v); } catch (err) {}
-      bar.hidden = true;
+      bar.hidden = true; setCookieH();
+      document.dispatchEvent(new CustomEvent('autosan:consent', { detail: v }));
     });
   }
 
@@ -54,12 +88,13 @@
     var imgs = box.querySelectorAll('img');
     if (imgs.length < 2 || reduced) return;
     var i = 0;
-    var timer = setInterval(function () {
+    var ctl = pauseButton(box.parentNode, 'le diaporama', function () {});
+    setInterval(function () {
+      if (ctl.isPaused() || document.hidden) return;
       imgs[i].classList.remove('active'); imgs[i].setAttribute('aria-hidden', 'true');
       i = (i + 1) % imgs.length;
       imgs[i].classList.add('active'); imgs[i].removeAttribute('aria-hidden');
     }, parseInt(box.getAttribute('data-interval'), 10) || 4500);
-    box.addEventListener('pointerdown', function () { clearInterval(timer); });
   });
 
   /* ---- Galerie de la fiche véhicule ---- */
@@ -93,9 +128,16 @@
     });
     g.addEventListener('mouseenter', function () { hover = true; });
     g.addEventListener('mouseleave', function () { hover = false; });
+    // Suspendu aussi quand le focus clavier est dans la galerie
+    var focused = false;
+    g.addEventListener('focusin', function () { focused = true; });
+    g.addEventListener('focusout', function (e) { if (!g.contains(e.relatedTarget)) focused = false; });
 
-    // Défilement automatique toutes les 4 s, suspendu au survol (comme sur le site d'origine)
-    if (!reduced) setInterval(function () { if (!hover && !document.hidden) show(index + 1); }, 4000);
+    // Défilement automatique toutes les 4 s, suspendu au survol, au focus, ou via le bouton Pause (WCAG 2.2.2)
+    if (!reduced) {
+      var ctl = pauseButton(g, 'le défilement automatique des photos', function () {});
+      setInterval(function () { if (!hover && !focused && !ctl.isPaused() && !document.hidden) show(index + 1); }, 4000);
+    }
 
   });
 })();
