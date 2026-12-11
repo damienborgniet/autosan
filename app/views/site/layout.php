@@ -37,7 +37,7 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
 <?php if ($meta['image']): ?><meta property="og:image" content="<?= e($meta['image']['url']) ?>">
 <meta property="og:image:width" content="<?= (int)$meta['image']['width'] ?>">
 <meta property="og:image:height" content="<?= (int)$meta['image']['height'] ?>">
-<meta property="og:image:type" content="image/webp">
+<meta property="og:image:type" content="<?= e($meta['image']['type'] ?? 'image/webp') ?>">
 <?php endif ?>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#13151d">

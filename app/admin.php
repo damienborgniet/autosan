@@ -103,6 +103,39 @@ function admin_car_edit(string $id = ''): string
     return admin_layout($id ? car_full_title($car) : 'Nouveau véhicule', render('admin/car_form', ['car' => $car]), $u);
 }
 
+function admin_car_share(string $id): string
+{
+    $u = require_admin();
+    $car = get_car($id);
+    if (!$car) return site_not_found();
+    $url = abs_url('/occasions/' . $car['slug'] . '/');
+    $collage = null;
+    if (share_has_collage($car)) {
+        $path = share_image_path($car);
+        if (!is_file($path) && ($path = share_build($car))) share_cleanup($car, $path);
+        if ($path && is_file($path)) $collage = '/media/share/' . basename($path);
+    }
+    return admin_layout('Partager : ' . car_full_title($car), render('admin/car_share', [
+        'car' => $car, 'url' => $url, 'text' => share_text($car, get_settings(), $url), 'collage' => $collage,
+        'local' => (bool)preg_match('#^https?://(localhost|127\.0\.0\.1|\[::1\])#', $url), 'published' => $car['status'] !== 'draft',
+    ]), $u);
+}
+
+/** Photo d'une annonce, convertie en JPEG pour l'envoyer sur Facebook. */
+function admin_car_photo(string $id, string $mediaId): string
+{
+    require_admin();
+    $car = get_car($id);
+    if (!$car || !in_array($mediaId, array_column($car['images'], 'id'), true)) return site_not_found();
+    $bytes = share_photo_jpeg($mediaId);
+    if ($bytes === null) return site_not_found();
+    header('Content-Type: image/jpeg');
+    header('Content-Length: ' . strlen($bytes));
+    header('Content-Disposition: attachment; filename="' . $car['slug'] . '.jpg"');
+    echo $bytes;
+    exit;
+}
+
 function admin_car_save(): string
 {
     require_admin();
@@ -330,7 +363,44 @@ function api_media_delete(): string
 function admin_submissions(): string
 {
     $u = require_admin();
-    return admin_layout('Demandes de reprise', render('admin/submissions', ['rows' => db_all('SELECT * FROM submissions ORDER BY created_at DESC LIMIT 500')]), $u);
+    $filter = (string)($_GET['filtre'] ?? '') === 'nonlues' ? 'nonlues' : 'toutes';
+    $q = trim((string)($_GET['q'] ?? ''));
+    $rows = db_all('SELECT * FROM submissions ORDER BY created_at DESC LIMIT 2000');
+    $total = count($rows);
+    $unread = 0;
+    foreach ($rows as $r) if (!$r['is_read']) $unread++;
+    $rows = array_values(array_filter($rows, function ($r) use ($filter, $q) {
+        if ($filter === 'nonlues' && $r['is_read']) return false;
+        if ($q === '') return true;
+        $hay = implode(' ', array_map('strval', array_filter((array)json_decode($r['data'], true), 'is_scalar')));
+        return mb_stripos($hay, $q) !== false;
+    }));
+    return admin_layout('Demandes de reprise', render('admin/submissions', ['rows' => $rows, 'filter' => $filter, 'q' => $q, 'total' => $total, 'unread' => $unread, 'driver' => db_driver()]), $u);
+}
+
+/** Export CSV (séparateur « ; », UTF-8 avec BOM pour Excel) de toutes les demandes de reprise. */
+function admin_submissions_export(): string
+{
+    require_admin();
+    $csv = static function (array $cells): string {
+        return implode(';', array_map(function ($c) {
+            $c = (string)$c;
+            if ($c !== '' && strpbrk($c[0], '=+-@') !== false) $c = "'" . $c;   // évite l'exécution de formules dans Excel
+            return '"' . str_replace('"', '""', $c) . '"';
+        }, $cells)) . "\r\n";
+    };
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="demandes-reprise-' . date('Y-m-d') . '.csv"');
+    $out = "\xEF\xBB\xBF" . $csv(array_merge(['Date', 'Lue'], array_values(REPRISE_LABELS), ['E-mail de notification']));
+    foreach (db_all("SELECT * FROM submissions WHERE form = 'reprise' ORDER BY created_at DESC") as $r) {
+        $d = json_decode($r['data'], true) ?: [];
+        $line = [fr_date($r['created_at']), $r['is_read'] ? 'oui' : 'non'];
+        foreach (array_keys(REPRISE_LABELS) as $k) $line[] = $d[$k] ?? '';
+        $line[] = $d['mail'] ?? '';
+        $out .= $csv($line);
+    }
+    echo $out;
+    exit;
 }
 
 function admin_submission_action(string $id, string $action): string

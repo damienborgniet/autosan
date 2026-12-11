@@ -34,6 +34,7 @@ $count = fn($st) => count(array_filter($cars, fn($c) => $c['status'] === $st));
           <?php foreach ($labels as $k => $l): ?><option value="<?= $k ?>"<?= $c['status'] === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach ?>
         </select>
         <a href="/admin/vehicules/<?= e($c['id']) ?>/" class="adm-btn small">Modifier</a>
+        <a href="/admin/vehicules/<?= e($c['id']) ?>/partage/" class="adm-link" title="Préparer une publication Facebook">Partager</a>
         <a href="/occasions/<?= e($c['slug']) ?>/" target="_blank" rel="noopener" class="adm-link"<?= $c['status'] === 'draft' ? ' hidden' : '' ?> data-car-view>Voir ↗</a>
         <span data-confirm-wrap>
           <button type="button" class="adm-link danger" data-confirm>Supprimer</button>

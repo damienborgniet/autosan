@@ -75,6 +75,7 @@ Le code n'utilise que du SQL commun aux deux moteurs. Les schémas sont dans `ap
 - **Véhicules** : ajout, modification, statut (en ligne / brouillon / vendu), « À la une », ordre d'affichage, photos (envoi multiple, glisser-déposer, photo principale), description, équipements, adresse de la fiche.
 - **Pages & textes** : tous les textes et images de chaque page, avec un bloc SEO (titre, description avec aperçu Google, image de partage).
 - **Images** : bibliothèque et texte alternatif. La suppression est refusée si l'image est utilisée.
+- **Partage Facebook** : bouton « Partager » sur chaque véhicule. Il prépare le lien à partager (aperçu automatique avec un collage 1200×630 des photos, fabriqué par le serveur dans `media/share/`), le texte de la publication à copier et les photos en JPEG à télécharger pour un carrousel. Aucune clé d'accès Facebook n'est nécessaire ; l'aperçu ne fonctionne qu'avec le site en ligne.
 - **Demandes de reprise** : formulaires reçus (aussi envoyés par e-mail), lu / non lu.
 - **Coordonnées & réglages** : adresse, téléphones, horaires, réseaux sociaux, logo, destinataire des formulaires, bandeau cookies.
 - **Comptes** : mot de passe, ajout et suppression d'administrateurs.

@@ -51,8 +51,28 @@ function site_car(string $slug): string
     $title = car_full_title($car) . ($car['price'] !== null ? ' - ' . format_price($car['price']) : '');
     $desc = car_meta_description($car);
     $meta = page_meta($title, $desc, $path, $car['images'][0]['id'] ?? '', 'article', $car['status'] === 'sold');
+    // Plusieurs photos : l'aperçu Facebook/WhatsApp/LinkedIn utilise le collage 1200×630 (fabriqué à la première demande)
+    if (share_has_collage($car)) $meta['image'] = ['url' => share_image_url($car), 'width' => SHARE_W, 'height' => SHARE_H, 'type' => 'image/jpeg'];
     $ld = json_ld([...ld_webpage($path, $meta['title'], $desc, [['Accueil', '/'], ['Stock occasions', '/occasions/'], [car_full_title($car), $path]], $car['updated_at']), ld_car($car, $s)]);
     return site_layout(render('site/car', ['car' => $car, 's' => $s, 'back' => get_page('occasions')['content']['backLabel'] ?: 'Retour']), $meta, $ld);
+}
+
+/** Collage de partage d'une annonce (JPEG 1200×630). Écrit sur le disque à la première demande, ensuite servi directement par le serveur web. */
+function site_share_image(string $slug, string $hash): string
+{
+    $car = get_public_car($slug);
+    if (!$car || !share_has_collage($car) || $car['status'] === 'draft') return site_not_found();
+    $path = share_image_path($car);
+    if (!is_file($path)) {
+        $path = share_build($car);
+        if (!$path) return site_not_found();
+        share_cleanup($car, $path);
+    }
+    header('Content-Type: image/jpeg');
+    header('Content-Length: ' . filesize($path));
+    header('Cache-Control: public, max-age=86400');
+    readfile($path);
+    exit;
 }
 
 /** Ancienne URL WordPress /details-occasion/?car=<id AutoScout24> → nouvelle fiche (301) */
@@ -88,12 +108,36 @@ function site_contact(): string
 
 /* ---------------- Formulaire de reprise ---------------- */
 
+/** Libellés de tous les champs, dans l'ordre d'affichage (e-mail, historique du CMS, export CSV). */
 const REPRISE_LABELS = [
-    'nom' => 'Nom', 'prenom' => 'Prénom', 'telephone' => 'Téléphone', 'email' => 'Email', 'pays' => 'Pays',
-    'vousEtes' => 'Vous êtes', 'marque' => 'Marque de la voiture', 'modele' => 'Modèle de la voiture',
-    'carburant' => 'Type de carburant', 'annee' => 'Année de 1ère immatriculation', 'prix' => 'Prix souhaité (EUR)', 'remarques' => 'Remarques',
+    'intention' => 'Votre projet', 'vousEtes' => 'Vous êtes', 'nom' => 'Nom', 'prenom' => 'Prénom',
+    'telephone' => 'Téléphone', 'email' => 'Email', 'pays' => 'Pays', 'contactMoment' => 'Meilleur moment pour vous joindre',
+    'marque' => 'Marque de la voiture', 'modele' => 'Modèle de la voiture', 'carburant' => 'Type de carburant',
+    'boite' => 'Boîte de vitesses', 'annee' => 'Date de 1ère immatriculation', 'km' => 'Kilométrage',
+    'prix' => 'Prix souhaité', 'etat' => 'État général', 'entretien' => "Carnet d'entretien",
+    'ct' => 'Contrôle technique valide', 'remarques' => 'Remarques',
 ];
 const REPRISE_FUELS = ['Diesel', 'Essence', 'GPL (LPG)', 'CNG', 'Electrique', 'Hybride essence', 'Plug-in hybride'];
+const REPRISE_CHOICES = [
+    'vousEtes' => ['Un particulier', 'Un professionnel'],
+    'intention' => ['Vendre mon véhicule', 'Le reprendre contre un achat chez Autosan'],
+    'boite' => ['Manuelle', 'Automatique'],
+    'etat' => ['Excellent', 'Bon', 'Correct', 'À remettre en état'],
+    'entretien' => ['Complet', 'Partiel', 'Aucun'],
+    'ct' => ['Oui', 'Non', 'Je ne sais pas'],
+    'contactMoment' => ['Peu importe', 'Matin', 'Après-midi', 'Soir'],
+];
+const REPRISE_COUNTRIES = [
+    'Belgique' => '+32', 'France' => '+33', 'Luxembourg' => '+352', 'Pays-Bas' => '+31', 'Allemagne' => '+49',
+    'Albanie' => '+355', 'Andorre' => '+376', 'Autriche' => '+43', 'Biélorussie' => '+375', 'Bosnie-Herzégovine' => '+387',
+    'Bulgarie' => '+359', 'Chypre' => '+357', 'Croatie' => '+385', 'Danemark' => '+45', 'Espagne' => '+34',
+    'Estonie' => '+372', 'Finlande' => '+358', 'Grèce' => '+30', 'Hongrie' => '+36', 'Irlande' => '+353',
+    'Islande' => '+354', 'Italie' => '+39', 'Lettonie' => '+371', 'Liechtenstein' => '+423', 'Lituanie' => '+370',
+    'Macédoine du Nord' => '+389', 'Malte' => '+356', 'Moldavie' => '+373', 'Monaco' => '+377', 'Monténégro' => '+382',
+    'Norvège' => '+47', 'Pologne' => '+48', 'Portugal' => '+351', 'République tchèque' => '+420', 'Roumanie' => '+40',
+    'Royaume-Uni' => '+44', 'Saint-Marin' => '+378', 'Serbie' => '+381', 'Slovaquie' => '+421', 'Slovénie' => '+386',
+    'Suède' => '+46', 'Suisse' => '+41', 'Turquie' => '+90', 'Ukraine' => '+380',
+];
 
 function site_reprise(): string
 {
@@ -107,7 +151,10 @@ function site_reprise(): string
     $sent = isset($_GET['envoye']);
     $meta = page_meta($page['seoTitle'] ?: 'Reprise de voitures', $page['seoDescription'], '/reprise-de-voitures/', $page['ogImage']);
     $ld = json_ld(ld_webpage('/reprise-de-voitures/', $meta['title'], $page['seoDescription'], crumbs('Reprise de voitures', '/reprise-de-voitures/'), $page['updatedAt']));
-    return site_layout(render('site/reprise', ['c' => $page['content'], 'state' => $state, 'sent' => $sent]), $meta, $ld);
+    // Logos de marques déposés dans public/assets/brands/<marque>.svg (ou .png/.webp) : repris à la place des pastilles à initiales
+    $logos = [];
+    foreach (glob(PUBLIC_DIR . '/assets/brands/*.{svg,png,webp}', GLOB_BRACE) ?: [] as $f) $logos[pathinfo($f, PATHINFO_FILENAME)] = basename($f);
+    return site_layout(render('site/reprise', ['c' => $page['content'], 'state' => $state, 'sent' => $sent, 'logos' => $logos]), $meta, $ld);
 }
 
 function reprise_submit(): array
@@ -120,7 +167,8 @@ function reprise_submit(): array
 
     $v = [];
     foreach (array_keys(REPRISE_LABELS) as $k) $v[$k] = clean_text(post($k), $k === 'remarques' ? 5000 : 200);
-    $state = ['ok' => false, 'message' => '', 'errors' => [], 'values' => $v];
+    $prefix = clean_text(post('telPrefix'), 8);
+    $state = ['ok' => false, 'message' => '', 'errors' => [], 'values' => $v + ['telPrefix' => $prefix, 'consent' => post('consent')]];
 
     $key = 'reprise:' . client_ip();
     if (rate_limited($key, 5, 3600)) {
@@ -130,12 +178,37 @@ function reprise_submit(): array
 
     $err = [];
     foreach (['nom', 'prenom', 'marque', 'modele'] as $k) if ($v[$k] === '') $err[$k] = 'Ce champ est requis.';
-    if (!preg_match('/^[+\d][\d\s().\/-]{5,}$/', $v['telephone'])) $err['telephone'] = 'Numéro de téléphone invalide.';
+
+    // Téléphone : indicatif + numéro national (le 0 de tête est retiré), au moins 6 chiffres
+    $digits = preg_replace('/\D/', '', $v['telephone']) ?? '';
+    if (!preg_match('/^\+\d{1,4}$/', $prefix)) $prefix = '';
+    if (str_starts_with($v['telephone'], '+') || str_starts_with($v['telephone'], '00')) {
+        $prefix = '';                                  // numéro saisi en format international : on le garde tel quel
+        $v['telephone'] = '+' . ltrim($digits, '0');
+    } elseif ($prefix !== '') {
+        $v['telephone'] = $prefix . ' ' . ltrim($v['telephone'], '0 ');
+    }
+    if (strlen($digits) < 6 || strlen($digits) > 15) $err['telephone'] = 'Numéro de téléphone invalide.';
+
     if (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $err['email'] = 'Adresse e-mail invalide.';
-    if (!in_array($v['vousEtes'], ['Un particulier', 'Un professionnel'], true)) $err['vousEtes'] = 'Choix invalide.';
-    if (!in_array($v['carburant'], REPRISE_FUELS, true)) $err['carburant'] = 'Choix invalide.';
-    if ($v['annee'] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v['annee'])) $err['annee'] = 'Date invalide.';
+    foreach (REPRISE_CHOICES as $k => $allowed) {
+        if ($v[$k] === '') { if ($k === 'vousEtes') $v[$k] = 'Un particulier'; elseif ($k === 'contactMoment') $v[$k] = 'Peu importe'; continue; }
+        if (!in_array($v[$k], $allowed, true)) $err[$k] = 'Choix invalide.';
+    }
+    if (!in_array($v['carburant'], REPRISE_FUELS, true)) $err['carburant'] = 'Choisissez un type de carburant.';
+    if ($v['pays'] !== '' && !isset(REPRISE_COUNTRIES[$v['pays']])) $v['pays'] = '';
+
+    // Première immatriculation : « AAAA-MM » (ancien format « AAAA-MM-JJ » accepté)
+    if ($v['annee'] !== '') {
+        if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])(-\d{2})?$/', $v['annee'], $m) && (int)$m[1] >= 1950 && $m[1] . '-' . $m[2] <= date('Y-m')) {
+            $v['annee'] = $m[1] . '-' . $m[2];
+        } else {
+            $err['annee'] = 'Date invalide.';
+        }
+    }
+    if ($v['km'] !== '' && (!ctype_digit($v['km']) || (int)$v['km'] > 2_000_000)) $err['km'] = 'Kilométrage invalide.';
     if ($v['prix'] !== '' && (!ctype_digit($v['prix']) || (int)$v['prix'] > 10_000_000)) $err['prix'] = 'Montant invalide.';
+    if (post('consent') !== '1') $err['consent'] = 'Vous devez accepter le traitement de vos données pour envoyer la demande.';
     if ($err) {
         $state['errors'] = $err;
         $state['message'] = 'Veuillez corriger les champs indiqués.';
@@ -143,16 +216,28 @@ function reprise_submit(): array
     }
 
     record_attempt($key);
+    $v['mail'] = 'en cours';
     db_exec('INSERT INTO submissions (form, data, ip, is_read, created_at) VALUES (?, ?, ?, 0, ?)',
         ['reprise', json_encode($v, JSON_UNESCAPED_UNICODE), client_ip(), now()]);
+    $id = (int)db()->lastInsertId();
 
+    // Notification par e-mail ; le résultat de l'envoi est conservé avec la demande (visible dans le CMS)
     $s = get_settings();
     $to = $s['forms']['notificationEmail'] ?: $s['company']['email'];
     $lines = [];
-    foreach (REPRISE_LABELS as $k => $l) $lines[] = $l . ' : ' . ($v[$k] !== '' ? $v[$k] : '-');
-    send_mail($to, 'Demande de reprise : ' . $v['marque'] . ' ' . $v['modele'], implode("\n", $lines), $v['email']);
+    foreach (REPRISE_LABELS as $k => $l) {
+        $val = $v[$k] !== '' ? $v[$k] : '-';
+        if ($k === 'km' && $v[$k] !== '') $val = nf((int)$v[$k]) . ' km';
+        if ($k === 'prix') $val = $v[$k] !== '' ? nf((int)$v[$k]) . ' EUR' : 'À estimer par Autosan';
+        if ($k === 'annee' && $v[$k] !== '') $val = substr($v[$k], 5, 2) . '/' . substr($v[$k], 0, 4);
+        $lines[] = $l . ' : ' . $val;
+    }
+    $sent = send_mail($to, 'Demande de reprise : ' . $v['marque'] . ' ' . $v['modele'], implode("\n", $lines), $v['email']);
+    $v['mail'] = $sent ? 'envoyé' : 'échec';
+    if ($id > 0) db_exec('UPDATE submissions SET data = ? WHERE id = ?', [json_encode($v, JSON_UNESCAPED_UNICODE), $id]);
     return ['ok' => true];
 }
+
 
 /* ---------------- Sitemap, robots, 404 ---------------- */
 

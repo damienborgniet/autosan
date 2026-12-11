@@ -447,3 +447,25 @@
     });
   }
 })();
+
+/* Page « Partager » d'une annonce : copie du texte, fenêtre Facebook, téléchargement des photos */
+(function () {
+  'use strict';
+  var copy = document.querySelector('[data-copy]');
+  if (copy) copy.addEventListener('click', function () {
+    var ta = document.querySelector(copy.getAttribute('data-copy'));
+    var done = document.querySelector('[data-copy-done]');
+    var ok = function () { if (done) { done.hidden = false; setTimeout(function () { done.hidden = true; }, 2500); } };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(ok);
+    else { ta.select(); document.execCommand('copy'); ok(); }
+  });
+  var pop = document.querySelector('[data-share-popup]');
+  if (pop) pop.addEventListener('click', function (e) {
+    e.preventDefault();
+    window.open(pop.href, 'fbshare', 'width=640,height=620,noopener');
+  });
+  var all = document.querySelector('[data-download-all]');
+  if (all) all.addEventListener('click', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-photo]'), function (a, i) { setTimeout(function () { a.click(); }, i * 400); });
+  });
+})();

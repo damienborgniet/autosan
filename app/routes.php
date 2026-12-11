@@ -8,7 +8,7 @@ $path = rawurldecode((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_P
 $method = request_method();
 
 // Les URLs du site se terminent par un slash (comme sur WordPress)
-if ($path !== '/' && !str_ends_with($path, '/') && !preg_match('/\.(xml|txt)$/', $path)) {
+if ($path !== '/' && !str_ends_with($path, '/') && !preg_match('/\.(xml|txt|jpg)$/', $path)) {
     $qs = $_SERVER['QUERY_STRING'] ?? '';
     redirect($path . '/' . ($qs !== '' ? '?' . $qs : ''), 301);
 }
@@ -18,6 +18,7 @@ $routes = [
     ['GET', '#^/$#', 'site_home'],
     ['GET', '#^/occasions/$#', 'site_cars'],
     ['GET', '#^/occasions/([a-z0-9-]+)/$#', 'site_car'],
+    ['GET', '#^/media/share/([a-z0-9-]+)-([a-f0-9]{8})\.jpg$#', 'site_share_image'],
     ['GET', '#^/details-occasion/$#', 'site_legacy_car'],
     ['GET', '#^/stock-occasions/$#', fn() => redirect('/occasions/', 301)],
     ['GET|POST', '#^/reprise-de-voitures/$#', 'site_reprise'],
@@ -37,11 +38,14 @@ $routes = [
     ['GET', '#^/admin/vehicules/nouveau/$#', 'admin_car_edit'],
     ['GET', '#^/admin/vehicules/([a-f0-9-]{36})/$#', 'admin_car_edit'],
     ['POST', '#^/admin/vehicules/enregistrer/$#', 'admin_car_save'],
+    ['GET', '#^/admin/vehicules/([a-f0-9-]{36})/partage/$#', 'admin_car_share'],
+    ['GET', '#^/admin/vehicules/([a-f0-9-]{36})/photo/([a-f0-9-]{36})\.jpg$#', 'admin_car_photo'],
     ['GET', '#^/admin/pages/$#', 'admin_pages'],
     ['GET|POST', '#^/admin/pages/([a-z]+)/$#', 'admin_page_edit'],
     ['GET|POST', '#^/admin/reglages/$#', 'admin_settings'],
     ['GET', '#^/admin/medias/$#', 'admin_media'],
     ['GET', '#^/admin/demandes/$#', 'admin_submissions'],
+    ['GET', '#^/admin/demandes/export/$#', 'admin_submissions_export'],
     ['POST', '#^/admin/demandes/(\d+)/(lu|nonlu|supprimer)/$#', 'admin_submission_action'],
     ['GET|POST', '#^/admin/compte/$#', 'admin_account'],
     ['GET|POST', '#^/admin/outils/$#', 'admin_tools'],

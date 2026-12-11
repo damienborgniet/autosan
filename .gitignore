@@ -11,6 +11,9 @@ data/*.sqlite-*
 # Photos originales AutoScout24 (déjà converties dans public/media)
 seed/cars/
 
+# Collages de partage Facebook (générés à la demande)
+public/media/share/
+
 # Divers
 .playwright-mcp/
 *.log

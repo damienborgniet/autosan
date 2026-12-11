@@ -11,6 +11,7 @@ $v = fn($k) => e($car[$k] ?? '');
     <h1><?= $isNew ? 'Nouveau véhicule' : e(car_full_title($car)) ?></h1>
   </div>
   <?php if (!$isNew && $car['status'] !== 'draft'): ?><a href="/occasions/<?= e($car['slug']) ?>/" target="_blank" rel="noopener" class="adm-btn">Voir la fiche ↗</a><?php endif ?>
+  <?php if (!$isNew): ?><a href="/admin/vehicules/<?= e($car['id']) ?>/partage/" class="adm-btn">Partager sur Facebook</a><?php endif ?>
 </header>
 
 <form method="post" action="/admin/vehicules/enregistrer/" class="adm-form adm-car-form" data-dirty-watch>
