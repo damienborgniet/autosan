@@ -1,0 +1,82 @@
+-- Schéma SQLite (même structure que mysql.sql)
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  name VARCHAR(100) NOT NULL DEFAULT '',
+  password_hash VARCHAR(255) NOT NULL,
+  session_version INTEGER NOT NULL DEFAULT 1,
+  created_at VARCHAR(19) NOT NULL,
+  last_login_at VARCHAR(19) NULL
+);
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  rl_key VARCHAR(190) NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_key ON login_attempts(rl_key, at);
+CREATE TABLE IF NOT EXISTS settings (
+  id INTEGER PRIMARY KEY,
+  data TEXT NOT NULL,
+  updated_at VARCHAR(19) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pages (
+  page_key VARCHAR(64) PRIMARY KEY,
+  seo_title VARCHAR(255) NOT NULL DEFAULT '',
+  seo_description VARCHAR(500) NOT NULL DEFAULT '',
+  og_image VARCHAR(64) NOT NULL DEFAULT '',
+  content TEXT NOT NULL,
+  updated_at VARCHAR(19) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS media (
+  id VARCHAR(64) PRIMARY KEY,
+  original_name VARCHAR(255) NOT NULL DEFAULT '',
+  alt VARCHAR(300) NOT NULL DEFAULT '',
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  size INTEGER NOT NULL,
+  created_at VARCHAR(19) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cars (
+  id VARCHAR(64) PRIMARY KEY,
+  slug VARCHAR(190) NOT NULL UNIQUE,
+  make VARCHAR(80) NOT NULL,
+  model VARCHAR(80) NOT NULL,
+  version VARCHAR(200) NOT NULL DEFAULT '',
+  price INTEGER NULL,
+  mileage INTEGER NULL,
+  first_registration VARCHAR(7) NOT NULL DEFAULT '',
+  fuel VARCHAR(40) NOT NULL DEFAULT '',
+  power_kw INTEGER NULL,
+  consumption VARCHAR(10) NOT NULL DEFAULT '',
+  co2 INTEGER NULL,
+  transmission VARCHAR(40) NOT NULL DEFAULT '',
+  vehicle_type VARCHAR(40) NOT NULL DEFAULT 'Occasion',
+  previous_owners INTEGER NULL,
+  body_type VARCHAR(40) NOT NULL DEFAULT '',
+  color VARCHAR(60) NOT NULL DEFAULT '',
+  doors INTEGER NULL,
+  seats INTEGER NULL,
+  description TEXT NOT NULL,
+  equipment TEXT NOT NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'draft',
+  featured INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  legacy_id VARCHAR(64) NULL UNIQUE,
+  created_at VARCHAR(19) NOT NULL,
+  updated_at VARCHAR(19) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cars_status ON cars(status, sort_order);
+CREATE TABLE IF NOT EXISTS car_images (
+  car_id VARCHAR(64) NOT NULL REFERENCES cars(id) ON DELETE CASCADE,
+  media_id VARCHAR(64) NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (car_id, media_id)
+);
+CREATE TABLE IF NOT EXISTS submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  form VARCHAR(40) NOT NULL,
+  data TEXT NOT NULL,
+  ip VARCHAR(64) NULL,
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at VARCHAR(19) NOT NULL
+);

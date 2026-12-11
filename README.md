@@ -1,0 +1,121 @@
+# Autosan — site web et CMS (PHP)
+
+Refonte du site WordPress www.autosan.be, sans WordPress : même design, mêmes contenus, mêmes URLs et même SEO, avec un CMS intégré pour gérer les textes, les images et le stock de véhicules d'occasion (qui ne dépend plus d'AutoScout24).
+
+Conçu pour un **hébergement mutualisé OVH** :
+- PHP 8.1 ou plus récent, sans framework ni Composer ;
+- base de données dans un fichier (**SQLite**) par défaut, migrable vers **MySQL** en un clic depuis l'admin ;
+- aucune commande à lancer sur le serveur : un simple envoi par FTP suffit.
+
+## Lancer le site en local (Windows)
+
+Un PHP portable est fourni dans `.tools/php` (non versionné). Ailleurs, n'importe quel PHP 8.1+ avec les extensions `pdo_sqlite`, `gd` (avec WebP), `mbstring` et `fileinfo` convient.
+
+```bash
+cp config.sample.php config.php          # puis renseignez setup_token (et 'debug' => true en local)
+.tools/php/php.exe -S localhost:8000 -t public public/index.php
+```
+
+- Site : http://localhost:8000
+- Admin : http://localhost:8000/admin/
+
+Au premier lancement, la base `data/autosan.sqlite` est créée automatiquement et remplie avec les contenus repris de l'ancien site (pages, réglages, 11 véhicules, 217 images).
+
+Pour créer le premier compte admin, au choix :
+- dans le navigateur, sur `/admin/installation/`, avec le jeton `setup_token` de `config.php` ;
+- en ligne de commande : `.tools/php/php.exe scripts/create-admin.php vous@domaine.be "Votre nom"`
+
+## Mise en ligne sur OVH (mutualisé)
+
+1. **Préparer `config.php`** à partir de `config.sample.php` :
+   - `'site_url' => 'https://www.autosan.be'`
+   - `'public_dir' => __DIR__ . '/www'`
+   - `'setup_token'` : une longue valeur aléatoire (vous la viderez après l'installation)
+   - `'mail_from'` : une adresse du domaine (ex. `no-reply@autosan.be`), sinon OVH bloque l'envoi
+   - `'debug' => false`
+2. **Envoyer les fichiers par FTP** (FileZilla) à la racine de l'hébergement :
+   ```
+   /                    ← racine FTP de l'hébergement
+   ├── .ovhconfig       ← fixe PHP 8.3
+   ├── config.php
+   ├── app/
+   ├── data/            ← doit être accessible en écriture (droits 755 par défaut OK)
+   └── www/             ← CONTENU du dossier public/ (index.php, .htaccess, assets/, media/, favicons)
+   ```
+   Le code (`app/`), la configuration et la base (`data/`) restent **hors** du dossier public `www/`.
+3. **Créer le compte admin** : ouvrez `https://www.autosan.be/admin/installation/`, saisissez le jeton et créez votre compte. Videz ensuite `setup_token` dans `config.php`.
+4. **HTTPS** : une fois le certificat SSL actif (espace client OVH, gratuit), décommentez dans `www/.htaccess` les 3 lignes de redirection vers `https://www`.
+5. **Vérifier** les redirections des anciennes URLs, par exemple `/details-occasion/?car=fe7e18cd-0764-44b3-9c17-9c6f44628816` doit renvoyer vers `/occasions/audi-a3-…/`. Soumettez ensuite `https://www.autosan.be/sitemap.xml` dans la Google Search Console.
+
+**Sauvegardes** : admin → *Sauvegarde & base* → *Télécharger une sauvegarde (.sql)*, plus le dossier `www/media/` par FTP. Avec SQLite, copier le dossier `data/` suffit aussi.
+
+## Passer à MySQL
+
+Le site fonctionne en SQLite (un fichier). Pour passer à MySQL :
+
+1. Créez une base MySQL vide (OVH : Hébergement → Bases de données).
+2. Renseignez ses accès dans `config.php`, rubrique `'mysql'`, **sans changer** `'driver'`.
+3. Admin → *Sauvegarde & base* → **Copier les données vers MySQL** : tables créées et données copiées dans une transaction.
+4. Dans `config.php`, remplacez `'driver' => 'sqlite'` par `'driver' => 'mysql'`.
+
+Le code n'utilise que du SQL commun aux deux moteurs. Les schémas sont dans `app/schema/sqlite.sql` et `app/schema/mysql.sql`. Une installation neuve directement en MySQL fonctionne aussi : avec `'driver' => 'mysql'` et une base vide, les tables et les contenus initiaux sont créés au premier affichage.
+
+## Ce qui est repris de l'ancien site
+
+- **Pages** : Accueil, Stock occasions, fiche véhicule, Reprise de voitures (formulaire), Services, Gardiennage véhicule, Garanties, Contactez-nous (carte uMap, coordonnées, horaires), Mentions légales, Mes droits RGPD, bandeau cookies.
+- **Design** : police Work Sans (hébergée sur le site, aucun appel à Google Fonts), couleurs, tailles et espacements mesurés sur l'original, diaporama de la section Historique, galerie de la fiche véhicule (flèches, miniatures, défilement automatique). Entièrement responsive, avec un menu mobile plein écran.
+- **SEO** : mêmes URLs avec slash final, titres `Page - Autosan`, meta descriptions, canonical, Open Graph, Twitter card, robots.txt, sitemap.xml avec images, données structurées (AutoDealer, Car + Offer, ItemList, fil d'Ariane).
+- **Redirections permanentes (301)** :
+  - `/details-occasion/?car=<id AutoScout24>` → nouvelle fiche ;
+  - `/stock-occasions/` → `/occasions/` ;
+  - `/sitemap_index.xml` → `/sitemap.xml`.
+
+## CMS (`/admin/`)
+
+- **Véhicules** : ajout, modification, statut (en ligne / brouillon / vendu), « À la une », ordre d'affichage, photos (envoi multiple, glisser-déposer, photo principale), description, équipements, adresse de la fiche.
+- **Pages & textes** : tous les textes et images de chaque page, avec un bloc SEO (titre, description avec aperçu Google, image de partage).
+- **Images** : bibliothèque et texte alternatif. La suppression est refusée si l'image est utilisée.
+- **Demandes de reprise** : formulaires reçus (aussi envoyés par e-mail), lu / non lu.
+- **Coordonnées & réglages** : adresse, téléphones, horaires, réseaux sociaux, logo, destinataire des formulaires, bandeau cookies.
+- **Comptes** : mot de passe, ajout et suppression d'administrateurs.
+- **Sauvegarde & base** : export SQL, migration vers MySQL.
+
+## Sécurité
+
+- **Mots de passe** : `password_hash` (bcrypt), 12 caractères minimum.
+- **Session** :
+  - cookie `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS ;
+  - identifiant régénéré à la connexion ;
+  - expiration après 8 h d'inactivité ;
+  - changer son mot de passe déconnecte ses autres sessions.
+- **Connexion** : bloquée 15 min après 5 échecs (par IP et par e-mail).
+- **Requêtes de l'admin** : chaque action vérifie la session et un jeton CSRF, et refuse les requêtes venant d'un autre site.
+- **Textes riches** : HTML nettoyé côté serveur par liste blanche. Scripts, attributs `on…`, liens `javascript:` et images insérées sont supprimés.
+- **Images envoyées** :
+  - décodées puis ré-encodées en WebP par GD : un faux fichier image est refusé et les métadonnées EXIF/GPS supprimées ;
+  - 20 Mo maximum ;
+  - le dossier `media/` n'exécute aucun script.
+- **Formulaire public** : validation serveur, champ piège et délai minimal anti-robot, 5 envois par heure et par IP.
+- **En-têtes HTTP** : CSP stricte (aucun script externe), `X-Frame-Options: DENY`, `nosniff`, HSTS en HTTPS. L'admin est en `noindex` / `no-store`.
+- **Fichiers protégés** : `app/`, `data/` et `config.php` sont hors du dossier public, avec en plus un `.htaccess` « deny » dans chacun.
+
+## Structure
+
+```
+app/
+  bootstrap.php, routes.php     démarrage et routage
+  site.php, admin.php            pages publiques et administration
+  admin_fields.php               formulaires générés depuis le schéma des contenus
+  lib/                           base de données, contenus, images, véhicules, SEO, auth, e-mail
+  views/site, views/admin        gabarits HTML
+  schema/                        tables SQLite et MySQL
+  seed/seed.sql                  contenus repris de l'ancien site (installés au premier lancement)
+public/                          racine web (→ www/ sur OVH)
+  index.php, .htaccess
+  assets/                        CSS, JS, polices
+  media/                         images optimisées (WebP)
+data/                            base SQLite (créée automatiquement)
+scripts/create-admin.php         création d'un compte en ligne de commande
+seed/                            sources de l'import (photos originales non versionnées)
+config.sample.php                modèle de configuration
+```

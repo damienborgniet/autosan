@@ -1,0 +1,18 @@
+# Configuration locale (contient les accès base de données et le jeton d'installation)
+config.php
+
+# Base SQLite (créée automatiquement au premier lancement)
+data/*.sqlite
+data/*.sqlite-*
+
+# Outils locaux (PHP portable, MariaDB de test)
+.tools/
+
+# Photos originales AutoScout24 (déjà converties dans public/media)
+seed/cars/
+
+# Divers
+.playwright-mcp/
+*.log
+.DS_Store
+Thumbs.db

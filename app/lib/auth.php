@@ -1,0 +1,102 @@
+<?php
+declare(strict_types=1);
+
+const LOGIN_MAX_ATTEMPTS = 5;
+const LOGIN_WINDOW = 900;          // 15 min
+const SESSION_IDLE_LIMIT = 8 * 3600;
+
+function rate_limited(string $key, int $max = LOGIN_MAX_ATTEMPTS, int $window = LOGIN_WINDOW): bool
+{
+    db_exec('DELETE FROM login_attempts WHERE at < ?', [time() - 86400]);
+    return (int)db_val('SELECT COUNT(*) FROM login_attempts WHERE rl_key = ? AND at > ?', [$key, time() - $window]) >= $max;
+}
+
+function record_attempt(string $key): void
+{
+    db_exec('INSERT INTO login_attempts (rl_key, at) VALUES (?, ?)', [$key, time()]);
+}
+
+/** @return true|string  true si connecté, sinon message d'erreur */
+function attempt_login(string $email, string $password)
+{
+    $email = mb_strtolower(trim($email));
+    $keys = ['login-ip:' . client_ip(), 'login-email:' . $email];
+    foreach ($keys as $k) {
+        if (rate_limited($k)) return 'Trop de tentatives. Réessayez dans 15 minutes.';
+    }
+    $user = db_one('SELECT id, password_hash, session_version FROM users WHERE email = ?', [$email]);
+    // Vérification exécutée même si le compte n'existe pas (temps de réponse constant)
+    $hash = $user['password_hash'] ?? password_hash('autosan-dummy-password', PASSWORD_DEFAULT);
+    $ok = password_verify($password, $hash);
+    if (!$user || !$ok) {
+        foreach ($keys as $k) record_attempt($k);
+        return 'E-mail ou mot de passe incorrect.';
+    }
+    if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
+        db_exec('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+    }
+    db_exec('UPDATE users SET last_login_at = ? WHERE id = ?', [now(), $user['id']]);
+    db_exec('DELETE FROM login_attempts WHERE rl_key IN (?, ?)', $keys);
+
+    start_session();
+    session_regenerate_id(true);
+    $_SESSION['uid'] = (int)$user['id'];
+    $_SESSION['ver'] = (int)$user['session_version'];
+    $_SESSION['last'] = time();
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    return true;
+}
+
+function logout(): void
+{
+    start_session();
+    $_SESSION = [];
+    $p = session_get_cookie_params();
+    setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'], 'httponly' => true, 'samesite' => 'Strict']);
+    session_destroy();
+}
+
+function current_user(): ?array
+{
+    static $user = false;
+    if ($user !== false) return $user;
+    start_session();
+    if (empty($_SESSION['uid'])) return $user = null;
+    if (time() - (int)($_SESSION['last'] ?? 0) > SESSION_IDLE_LIMIT) {
+        logout();
+        return $user = null;
+    }
+    $u = db_one('SELECT id, email, name, session_version FROM users WHERE id = ?', [$_SESSION['uid']]);
+    if (!$u || (int)$u['session_version'] !== (int)($_SESSION['ver'] ?? -1)) {
+        logout();
+        return $user = null;
+    }
+    $_SESSION['last'] = time();
+    return $user = ['id' => (int)$u['id'], 'email' => $u['email'], 'name' => $u['name']];
+}
+
+/** À appeler en tête de chaque page et action d'administration. */
+function require_admin(): array
+{
+    $u = current_user();
+    if (!$u) {
+        if (str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/api/')) json_response(['ok' => false, 'message' => 'Session expirée, reconnectez-vous.'], 401);
+        redirect('/admin/login/');
+    }
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex, nofollow');
+    return $u;
+}
+
+function password_problem(string $pw): ?string
+{
+    if (mb_strlen($pw) < 12) return 'Le mot de passe doit contenir au moins 12 caractères.';
+    if (!preg_match('/[a-z]/i', $pw) || !preg_match('/\d/', $pw)) return 'Le mot de passe doit contenir des lettres et des chiffres.';
+    return null;
+}
+
+function create_user(string $email, string $name, string $password): void
+{
+    db_exec('INSERT INTO users (email, name, password_hash, session_version, created_at) VALUES (?, ?, ?, 1, ?)',
+        [mb_strtolower(trim($email)), clean_text($name, 100), password_hash($password, PASSWORD_DEFAULT), now()]);
+}

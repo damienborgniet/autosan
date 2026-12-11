@@ -1,0 +1,420 @@
+<?php
+declare(strict_types=1);
+
+require APP_DIR . '/admin_fields.php';
+
+function admin_layout(string $title, string $body, array $user): string
+{
+    header('Content-Type: text/html; charset=utf-8');
+    $unread = (int)db_val('SELECT COUNT(*) FROM submissions WHERE is_read = 0');
+    return render('admin/layout', ['title' => $title, 'body' => $body, 'user' => $user, 'unread' => $unread, 'flashes' => take_flashes()]);
+}
+
+function admin_bare(string $title, string $body): string
+{
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex, nofollow');
+    return render('admin/bare', ['title' => $title, 'body' => $body, 'flashes' => take_flashes()]);
+}
+
+/* ============================ Connexion ============================ */
+
+function admin_login(): string
+{
+    if (current_user()) redirect('/admin/');
+    $error = '';
+    $email = '';
+    if (request_method() === 'POST') {
+        csrf_check();
+        $email = clean_text(post('email'), 200);
+        $r = attempt_login($email, (string)post('password'));
+        if ($r === true) redirect('/admin/');
+        $error = $r;
+    }
+    $noUser = !(int)db_val('SELECT COUNT(*) FROM users');
+    return admin_bare('Connexion', render('admin/login', compact('error', 'email', 'noUser')));
+}
+
+function admin_logout(): string
+{
+    csrf_check();
+    logout();
+    redirect('/admin/login/');
+}
+
+/** Création du premier compte, protégée par le jeton de config.php */
+function admin_install(): string
+{
+    if ((int)db_val('SELECT COUNT(*) FROM users') > 0) redirect('/admin/login/');
+    $token = (string)config('setup_token', '');
+    $error = '';
+    $v = ['email' => '', 'name' => ''];
+    if (request_method() === 'POST') {
+        csrf_check();
+        $v = ['email' => mb_strtolower(clean_text(post('email'), 190)), 'name' => clean_text(post('name'), 100)];
+        $pw = (string)post('password');
+        if (rate_limited('setup:' . client_ip())) $error = 'Trop de tentatives. Réessayez dans 15 minutes.';
+        elseif ($token === '' || strlen($token) < 16) $error = "L'installation web est désactivée : renseignez « setup_token » (16 caractères minimum) dans config.php.";
+        elseif (!hash_equals($token, (string)post('token'))) { record_attempt('setup:' . client_ip()); $error = "Jeton d'installation incorrect."; }
+        elseif (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $error = 'Adresse e-mail invalide.';
+        elseif ($p = password_problem($pw)) $error = $p;
+        elseif ($pw !== (string)post('confirm')) $error = 'Les mots de passe ne correspondent pas.';
+        else {
+            create_user($v['email'], $v['name'], $pw);
+            flash('ok', 'Compte administrateur créé. Vous pouvez vous connecter. Pensez à vider « setup_token » dans config.php.');
+            redirect('/admin/login/');
+        }
+    }
+    return admin_bare('Installation', render('admin/install', ['error' => $error, 'v' => $v, 'enabled' => strlen($token) >= 16]));
+}
+
+/* ============================ Tableau de bord ============================ */
+
+function admin_dashboard(): string
+{
+    $u = require_admin();
+    $stats = [];
+    foreach (['published', 'draft', 'sold'] as $st) $stats[$st] = (int)db_val('SELECT COUNT(*) FROM cars WHERE status = ?', [$st]);
+    $stats['unread'] = (int)db_val('SELECT COUNT(*) FROM submissions WHERE is_read = 0');
+    $recent = db_all('SELECT id, data, created_at, is_read FROM submissions ORDER BY created_at DESC LIMIT 5');
+    return admin_layout('Tableau de bord', render('admin/dashboard', compact('stats', 'recent')), $u);
+}
+
+/* ============================ Véhicules ============================ */
+
+function admin_cars(): string
+{
+    $u = require_admin();
+    return admin_layout('Véhicules', render('admin/cars', ['cars' => list_all_cars()]), $u);
+}
+
+function admin_car_edit(string $id = ''): string
+{
+    $u = require_admin();
+    if ($id) {
+        $car = get_car($id);
+        if (!$car) return site_not_found();
+    } else {
+        $car = ['id' => '', 'slug' => '', 'make' => '', 'model' => '', 'version' => '', 'price' => null, 'mileage' => null, 'first_registration' => '',
+            'fuel' => '', 'power_kw' => null, 'consumption' => '', 'co2' => null, 'transmission' => '', 'vehicle_type' => 'Occasion', 'previous_owners' => null,
+            'body_type' => '', 'color' => '', 'doors' => null, 'seats' => null, 'description' => '', 'equipment' => '', 'status' => 'published', 'featured' => 0, 'images' => []];
+    }
+    return admin_layout($id ? car_full_title($car) : 'Nouveau véhicule', render('admin/car_form', ['car' => $car]), $u);
+}
+
+function admin_car_save(): string
+{
+    require_admin();
+    csrf_check();
+    $id = (string)post('id');
+    $isNew = $id === '';
+    if (!$isNew && !get_car($id)) return site_not_found();
+
+    $make = clean_text(post('make'), 80);
+    $model = clean_text(post('model'), 80);
+    if ($make === '' || $model === '') {
+        flash('err', 'La marque et le modèle sont obligatoires.');
+        redirect($isNew ? '/admin/vehicules/nouveau/' : "/admin/vehicules/$id/");
+    }
+    $version = clean_text(post('version'), 200);
+    $int = function ($k, $max = 100_000_000) {
+        $s = preg_replace("/[\s.'\x{202F}]/u", '', (string)post($k));
+        return $s !== '' && ctype_digit($s) && (int)$s <= $max ? (int)$s : null;
+    };
+    $oneOf = fn($k, array $list, $fallback = '') => in_array((string)post($k), $list, true) ? (string)post($k) : $fallback;
+
+    $reg = (string)post('first_registration');
+    $firstReg = preg_match('/^(\d{4})-(\d{2})$/', $reg, $m) ? "$m[2]/$m[1]" : '';
+    $cons = str_replace('.', ',', clean_text(post('consumption'), 10));
+    $cons = preg_match('/^\d{1,2}(,\d{1,2})?$/', $cons) ? $cons : '';
+
+    $images = array_values(array_unique(array_filter((array)post('images', []), 'is_media_id')));
+    $known = get_media_map($images);
+    $images = array_slice(array_values(array_filter($images, fn($x) => isset($known[$x]))), 0, 60);
+
+    $carId = $isNew ? uuid4() : $id;
+    $slugInput = clean_text(post('slug'), 120);
+    $slug = unique_slug($slugInput !== '' ? $slugInput : "$make $model $version", $carId);
+
+    $vals = [
+        'slug' => $slug, 'make' => $make, 'model' => $model, 'version' => $version,
+        'price' => $int('price'), 'mileage' => $int('mileage'), 'first_registration' => $firstReg,
+        'fuel' => $oneOf('fuel', FUELS), 'power_kw' => $int('power_kw', 2000), 'consumption' => $cons, 'co2' => $int('co2', 2000),
+        'transmission' => $oneOf('transmission', TRANSMISSIONS), 'vehicle_type' => $oneOf('vehicle_type', VEHICLE_TYPES, 'Occasion'),
+        'previous_owners' => $int('previous_owners', 50), 'body_type' => $oneOf('body_type', BODY_TYPES),
+        'color' => clean_text(post('color'), 60), 'doors' => $int('doors', 10), 'seats' => $int('seats', 60),
+        'description' => clean_rich_text((string)post('description')),
+        'equipment' => implode("\n", array_filter(array_map('trim', explode("\n", clean_text(post('equipment'), 10000))))),
+        'status' => $oneOf('status', ['published', 'draft', 'sold'], 'draft'),
+        'featured' => post('featured') ? 1 : 0,
+        'updated_at' => now(),
+    ];
+
+    $removed = db_tx(function () use ($isNew, $carId, $vals, $images) {
+        if ($isNew) {
+            $vals['id'] = $carId;
+            $vals['created_at'] = now();
+            $vals['sort_order'] = (int)db_val('SELECT COALESCE(MIN(sort_order), 0) FROM cars') - 1;
+            db_exec('INSERT INTO cars (' . implode(',', array_keys($vals)) . ') VALUES (' . db_in($vals) . ')', array_values($vals));
+        } else {
+            $set = implode(', ', array_map(fn($k) => "$k = ?", array_keys($vals)));
+            db_exec("UPDATE cars SET $set WHERE id = ?", [...array_values($vals), $carId]);
+        }
+        $before = array_column(db_all('SELECT media_id FROM car_images WHERE car_id = ?', [$carId]), 'media_id');
+        db_exec('DELETE FROM car_images WHERE car_id = ?', [$carId]);
+        foreach ($images as $i => $mid) db_exec('INSERT INTO car_images (car_id, media_id, position) VALUES (?, ?, ?)', [$carId, $mid, $i]);
+        return array_diff($before, $images);
+    });
+    // Photos retirées : supprimées si plus utilisées nulle part
+    foreach ($removed as $mid) if (!media_usage($mid)) delete_media($mid);
+
+    flash('ok', $isNew ? 'Véhicule créé.' : 'Véhicule enregistré.');
+    redirect("/admin/vehicules/$carId/");
+}
+
+function api_car_status(): string
+{
+    require_admin();
+    csrf_check();
+    $st = (string)post('status');
+    if (!in_array($st, ['published', 'draft', 'sold'], true)) json_response(['ok' => false], 400);
+    db_exec('UPDATE cars SET status = ?, updated_at = ? WHERE id = ?', [$st, now(), (string)post('id')]);
+    json_response(['ok' => true]);
+}
+
+function api_cars_reorder(): string
+{
+    require_admin();
+    csrf_check();
+    $ids = (array)post('ids', []);
+    db_tx(function () use ($ids) {
+        foreach (array_values($ids) as $i => $id) db_exec('UPDATE cars SET sort_order = ? WHERE id = ?', [$i, (string)$id]);
+    });
+    json_response(['ok' => true]);
+}
+
+function api_car_delete(): string
+{
+    require_admin();
+    csrf_check();
+    $id = (string)post('id');
+    $imgs = array_column(db_all('SELECT media_id FROM car_images WHERE car_id = ?', [$id]), 'media_id');
+    db_exec('DELETE FROM car_images WHERE car_id = ?', [$id]);
+    db_exec('DELETE FROM cars WHERE id = ?', [$id]);
+    foreach ($imgs as $mid) if (!media_usage($mid)) delete_media($mid);
+    json_response(['ok' => true]);
+}
+
+/* ============================ Pages & réglages ============================ */
+
+function admin_pages(): string
+{
+    $u = require_admin();
+    $pages = [];
+    foreach (page_defs() as $key => $def) $pages[$key] = $def + ['page' => get_page($key)];
+    return admin_layout('Pages', render('admin/pages', compact('pages')), $u);
+}
+
+function admin_page_edit(string $key): string
+{
+    $u = require_admin();
+    $def = page_defs()[$key] ?? null;
+    if (!$def) return site_not_found();
+    if (request_method() === 'POST') {
+        csrf_check();
+        save_page($key, (array)post('content', []), (string)post('seoTitle'), (string)post('seoDescription'), (string)post('ogImage'));
+        cleanup_unused_videos();
+        flash('ok', 'Page enregistrée.');
+        redirect("/admin/pages/$key/");
+    }
+    $page = get_page($key);
+    $media = get_media_map([...collect_media_ids($def['fields'], $page['content']), $page['ogImage']]);
+    return admin_layout($def['label'], render('admin/page_edit', compact('key', 'def', 'page', 'media')), $u);
+}
+
+function admin_settings(): string
+{
+    $u = require_admin();
+    if (request_method() === 'POST') {
+        csrf_check();
+        save_settings((array)post('content', []));
+        flash('ok', 'Réglages enregistrés.');
+        redirect('/admin/reglages/');
+    }
+    $s = get_settings();
+    $media = get_media_map(collect_media_ids(settings_fields(), $s));
+    return admin_layout('Réglages', render('admin/settings', compact('s', 'media')), $u);
+}
+
+/* ============================ Médias ============================ */
+
+function admin_media(): string
+{
+    $u = require_admin();
+    return admin_layout('Images', render('admin/media', ['items' => list_media()]), $u);
+}
+
+function media_json(array $m): array
+{
+    return ['id' => $m['id'], 'alt' => $m['alt'], 'width' => (int)$m['width'], 'height' => (int)$m['height'], 'originalName' => $m['original_name'] ?? ($m['originalName'] ?? '')];
+}
+
+function api_media_list(): string
+{
+    require_admin();
+    json_response(['ok' => true, 'items' => array_map('media_json', list_media())]);
+}
+
+function api_upload(): string
+{
+    require_admin();
+    csrf_check();
+    $f = $_FILES['file'] ?? null;
+    if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $code = $f['error'] ?? UPLOAD_ERR_NO_FILE;
+        $msg = in_array($code, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'Fichier trop lourd pour le serveur.' : 'Aucun fichier reçu.';
+        json_response(['ok' => false, 'message' => $msg], 400);
+    }
+    if (!is_uploaded_file($f['tmp_name'])) json_response(['ok' => false, 'message' => 'Envoi invalide.'], 400);
+    try {
+        $m = save_image($f['tmp_name'], (string)$f['name'], clean_text(post('alt'), 300));
+        json_response(['ok' => true, 'media' => media_json($m)]);
+    } catch (Throwable $e) {
+        json_response(['ok' => false, 'message' => $e instanceof RuntimeException ? $e->getMessage() : "Échec de l'envoi."], 400);
+    }
+}
+
+function api_upload_video(): string
+{
+    require_admin();
+    csrf_check();
+    $f = $_FILES['file'] ?? null;
+    if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $code = $f['error'] ?? UPLOAD_ERR_NO_FILE;
+        $max = ini_get('upload_max_filesize');
+        $msg = in_array($code, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? "Vidéo trop lourde pour le serveur (limite : $max)." : 'Aucun fichier reçu.';
+        json_response(['ok' => false, 'message' => $msg], 400);
+    }
+    if (!is_uploaded_file($f['tmp_name'])) json_response(['ok' => false, 'message' => 'Envoi invalide.'], 400);
+    try {
+        $file = save_video($f['tmp_name'], (string)$f['name']);
+        json_response(['ok' => true, 'file' => $file, 'url' => video_url($file)]);
+    } catch (RuntimeException $e) {
+        json_response(['ok' => false, 'message' => $e->getMessage()], 400);
+    }
+}
+
+function api_media_alt(): string
+{
+    require_admin();
+    csrf_check();
+    db_exec('UPDATE media SET alt = ? WHERE id = ?', [clean_text(post('alt'), 300), (string)post('id')]);
+    json_response(['ok' => true]);
+}
+
+function api_media_delete(): string
+{
+    require_admin();
+    csrf_check();
+    $id = (string)post('id');
+    if (!is_media_id($id)) json_response(['ok' => false], 400);
+    $uses = media_usage($id);
+    if ($uses) json_response(['ok' => false, 'message' => 'Image utilisée (' . implode(', ', $uses) . "). Retirez-la d'abord."]);
+    delete_media($id);
+    json_response(['ok' => true]);
+}
+
+/* ============================ Demandes ============================ */
+
+function admin_submissions(): string
+{
+    $u = require_admin();
+    return admin_layout('Demandes de reprise', render('admin/submissions', ['rows' => db_all('SELECT * FROM submissions ORDER BY created_at DESC LIMIT 500')]), $u);
+}
+
+function admin_submission_action(string $id, string $action): string
+{
+    require_admin();
+    csrf_check();
+    match ($action) {
+        'lu' => db_exec('UPDATE submissions SET is_read = 1 WHERE id = ?', [(int)$id]),
+        'nonlu' => db_exec('UPDATE submissions SET is_read = 0 WHERE id = ?', [(int)$id]),
+        'supprimer' => db_exec('DELETE FROM submissions WHERE id = ?', [(int)$id]),
+    };
+    if ($action === 'supprimer') flash('ok', 'Demande supprimée.');
+    redirect('/admin/demandes/');
+}
+
+/* ============================ Comptes ============================ */
+
+function admin_account(): string
+{
+    $u = require_admin();
+    if (request_method() === 'POST') {
+        csrf_check();
+        $act = (string)post('action');
+        if ($act === 'password') {
+            $row = db_one('SELECT password_hash FROM users WHERE id = ?', [$u['id']]);
+            $next = (string)post('next');
+            if (!password_verify((string)post('current'), $row['password_hash'])) flash('err', 'Mot de passe actuel incorrect.');
+            elseif ($next !== (string)post('confirm')) flash('err', 'Les deux nouveaux mots de passe ne correspondent pas.');
+            elseif ($p = password_problem($next)) flash('err', $p);
+            else {
+                db_exec('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?', [password_hash($next, PASSWORD_DEFAULT), $u['id']]);
+                logout();
+                start_session();
+                flash('ok', 'Mot de passe modifié. Reconnectez-vous avec le nouveau.');
+                redirect('/admin/login/');
+            }
+        } elseif ($act === 'add') {
+            $email = mb_strtolower(clean_text(post('email'), 190));
+            $pw = (string)post('password');
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) flash('err', 'Adresse e-mail invalide.');
+            elseif ($p = password_problem($pw)) flash('err', $p);
+            elseif (db_val('SELECT COUNT(*) FROM users WHERE email = ?', [$email])) flash('err', 'Ce compte existe déjà.');
+            else { create_user($email, (string)post('name'), $pw); flash('ok', "Compte $email créé."); }
+        } elseif ($act === 'delete') {
+            $id = (int)post('id');
+            if ($id === $u['id']) flash('err', 'Vous ne pouvez pas supprimer votre propre compte.');
+            else { db_exec('DELETE FROM users WHERE id = ?', [$id]); flash('ok', 'Compte supprimé.'); }
+        }
+        redirect('/admin/compte/');
+    }
+    $users = db_all('SELECT id, email, name, last_login_at FROM users ORDER BY id');
+    return admin_layout('Comptes', render('admin/account', ['users' => $users, 'me' => $u]), $u);
+}
+
+/* ============================ Outils : sauvegarde & MySQL ============================ */
+
+function admin_tools(): string
+{
+    $u = require_admin();
+    $result = null;
+    if (request_method() === 'POST') {
+        csrf_check();
+        $act = (string)post('action');
+        if ($act === 'backup') {
+            header('Content-Type: application/sql; charset=utf-8');
+            header('Content-Disposition: attachment; filename="autosan-sauvegarde-' . date('Y-m-d-His') . '.sql"');
+            echo db_dump_sql();
+            exit;
+        }
+        if ($act === 'mysql') {
+            if (db_driver() === 'mysql') {
+                flash('err', 'Le site utilise déjà MySQL.');
+            } else {
+                $m = (array)config('db.mysql', []);
+                try {
+                    $counts = db_copy_to_mysql($m);
+                    $total = array_sum($counts);
+                    flash('ok', "Migration réussie : $total lignes copiées vers MySQL. Dernière étape : dans config.php, remplacez 'driver' => 'sqlite' par 'driver' => 'mysql'.");
+                } catch (Throwable $e) {
+                    flash('err', 'Migration impossible : ' . ($e instanceof PDOException ? 'connexion ou requête MySQL refusée (' . $e->getMessage() . ')' : $e->getMessage()));
+                }
+            }
+            redirect('/admin/outils/');
+        }
+    }
+    return admin_layout('Outils', render('admin/tools', ['driver' => db_driver(), 'mysql' => (array)config('db.mysql', [])]), $u);
+}
