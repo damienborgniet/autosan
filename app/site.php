@@ -39,7 +39,10 @@ function site_cars(): string
         $cars, array_keys($cars),
     )];
     $ld = json_ld([...ld_webpage('/occasions/', $meta['title'], $page['seoDescription'], crumbs('Stock occasions', '/occasions/'), $page['updatedAt']), $list]);
-    return site_layout(render('site/cars', ['c' => $page['content'], 'cars' => $cars]), $meta, $ld);
+    // Filtres (fonctionnent sans JavaScript ; site.js les applique en direct sans recharger la page)
+    $f = car_filters_from_query($cars, $_GET);
+    if ($f['active']) $meta['noindex'] = true; // les pages filtrées ne sont pas des pages à indexer
+    return site_layout(render('site/cars', ['c' => $page['content'], 'cars' => car_filter($cars, $f), 'all' => $cars, 'f' => $f]), $meta, $ld);
 }
 
 function site_car(string $slug): string
