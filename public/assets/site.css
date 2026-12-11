@@ -101,7 +101,7 @@ p { margin: 0 0 20px; }
 .site-logo img { width: 220px; height: auto; }
 .site-logo-text { color: #fff; font-size: 32px; font-weight: 600; letter-spacing: 1px; }
 
-.main-nav { flex: 1 1 auto; display: flex; justify-content: center; }
+.main-nav { flex: 1 1 auto; display: flex; justify-content: flex-end; }
 .main-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .main-nav a {
   color: #fff; font-size: 14.5px; line-height: 21.75px; font-weight: 400;
@@ -124,13 +124,23 @@ p { margin: 0 0 20px; }
 .cookie-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
   background: #fff; color: #000; box-shadow: 0 -1px 10px rgba(0,0,0,.17);
-  padding: 14px 20px; font-size: 14px; line-height: 1.6; text-align: center;
+  padding: 18px 20px; font-size: 14px; line-height: 1.6; text-align: center;
 }
-.cookie-bar p { margin: 0; }
-.cookie-btn { font-family: var(--font); font-size: 14px; border: 0; border-radius: 0; padding: 5px 8px; margin: 0 3px; cursor: pointer; color: #fff; }
-.cookie-btn.accept { background: var(--red); }
-.cookie-btn.refuse { background: #c3c3c3; }
-.cookie-link { color: #444; text-decoration: underline; margin-left: 5px; }
+.cookie-bar p { margin: 0 auto; max-width: var(--container); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 30px; }
+.cookie-text { flex: 1 1 420px; text-align: left; }
+.cookie-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 12px; }
+/* Même style que les boutons du site (.btn) : majuscules, coins arrondis, rouge → rouge foncé au survol. */
+.cookie-btn {
+  font-family: var(--font); font-size: 14px; line-height: 14px; font-weight: 400;
+  letter-spacing: 1px; text-transform: uppercase; color: #fff;
+  border: 2px solid transparent; border-radius: 5px; padding: 12px 24px;
+  cursor: pointer; transition: background-color .2s, border-color .2s, color .2s;
+}
+.cookie-btn.accept { background: var(--red); border-color: var(--red); }
+.cookie-btn.accept:hover, .cookie-btn.accept:focus-visible { background: var(--red-dark); border-color: var(--red-dark); }
+.cookie-btn.refuse { background: #c3c3c3; border-color: #c3c3c3; }
+.cookie-btn.refuse:hover, .cookie-btn.refuse:focus-visible { background: #a9a9a9; border-color: #a9a9a9; }
+.cookie-link { color: #444; text-decoration: underline; }
 
 /* ---------- Contenus génériques ---------- */
 .page { padding-top: 80px; padding-bottom: 30px; }
@@ -517,7 +527,9 @@ main:has(.guarantees-band) + .site-footer { margin-top: 0; }
   .field { margin-bottom: 20px; }
   .btn-submit { width: 100%; }
 
-  .cookie-bar { font-size: 13px; padding: 12px 15px; }
+  .cookie-bar { font-size: 13px; padding: 14px 15px; }
+  .cookie-text { text-align: center; }
+  .cookie-btn { padding: 11px 20px; }
 }
 
 @media (max-width: 400px) {

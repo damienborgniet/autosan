@@ -82,10 +82,12 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
 <?php if ($s['cookies']['text']): ?>
 <div class="cookie-bar" role="region" aria-label="Cookies" hidden>
   <p>
-    <?= e($s['cookies']['text']) ?>
-    <button type="button" class="cookie-btn accept" data-consent="accepted">Accepter</button>
-    <button type="button" class="cookie-btn refuse" data-consent="refused">Refuser</button>
-    <?php if ($s['cookies']['linkUrl']): ?><a href="<?= e($s['cookies']['linkUrl']) ?>" class="cookie-link">En savoir plus</a><?php endif ?>
+    <span class="cookie-text"><?= e($s['cookies']['text']) ?></span>
+    <span class="cookie-actions">
+      <button type="button" class="cookie-btn accept" data-consent="accepted">Accepter</button>
+      <button type="button" class="cookie-btn refuse" data-consent="refused">Refuser</button>
+      <?php if ($s['cookies']['linkUrl']): ?><a href="<?= e($s['cookies']['linkUrl']) ?>" class="cookie-link">En savoir plus</a><?php endif ?>
+    </span>
   </p>
 </div>
 <?php endif ?>
