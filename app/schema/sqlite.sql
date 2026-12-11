@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   name VARCHAR(100) NOT NULL DEFAULT '',
   password_hash VARCHAR(255) NOT NULL,
   session_version INTEGER NOT NULL DEFAULT 1,
+  role VARCHAR(20) NOT NULL DEFAULT 'admin',
   created_at VARCHAR(19) NOT NULL,
   last_login_at VARCHAR(19) NULL
 );
@@ -79,4 +80,36 @@ CREATE TABLE IF NOT EXISTS submissions (
   ip VARCHAR(64) NULL,
   is_read INTEGER NOT NULL DEFAULT 0,
   created_at VARCHAR(19) NOT NULL
+);
+
+-- Rôles, invitations et statistiques de fréquentation (ajoutés par db_migrate() sur les bases existantes)
+CREATE TABLE IF NOT EXISTS invitations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
+  role VARCHAR(20) NOT NULL DEFAULT 'editor',
+  email VARCHAR(190) NOT NULL DEFAULT '',
+  name VARCHAR(100) NOT NULL DEFAULT '',
+  created_by INTEGER NULL,
+  created_at VARCHAR(19) NOT NULL,
+  expires_at VARCHAR(19) NOT NULL,
+  used_at VARCHAR(19) NULL
+);
+CREATE TABLE IF NOT EXISTS stats_hits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day VARCHAR(10) NOT NULL,
+  created_at VARCHAR(19) NOT NULL,
+  visitor VARCHAR(16) NOT NULL,
+  visit VARCHAR(16) NOT NULL,
+  path VARCHAR(255) NOT NULL,
+  referrer VARCHAR(120) NOT NULL DEFAULT '',
+  device VARCHAR(10) NOT NULL DEFAULT '',
+  returning_visitor INTEGER NULL,
+  duration INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_stats_day ON stats_hits(day);
+CREATE INDEX IF NOT EXISTS idx_stats_visitor ON stats_hits(visitor, created_at);
+CREATE INDEX IF NOT EXISTS idx_stats_visit ON stats_hits(visit);
+CREATE TABLE IF NOT EXISTS stats_salt (
+  day VARCHAR(10) PRIMARY KEY,
+  salt VARCHAR(64) NOT NULL
 );

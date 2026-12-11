@@ -66,13 +66,13 @@ function current_user(): ?array
         logout();
         return $user = null;
     }
-    $u = db_one('SELECT id, email, name, session_version FROM users WHERE id = ?', [$_SESSION['uid']]);
+    $u = db_one('SELECT id, email, name, role, session_version FROM users WHERE id = ?', [$_SESSION['uid']]);
     if (!$u || (int)$u['session_version'] !== (int)($_SESSION['ver'] ?? -1)) {
         logout();
         return $user = null;
     }
     $_SESSION['last'] = time();
-    return $user = ['id' => (int)$u['id'], 'email' => $u['email'], 'name' => $u['name']];
+    return $user = ['id' => (int)$u['id'], 'email' => $u['email'], 'name' => $u['name'], 'role' => $u['role'] === 'editor' ? 'editor' : 'admin'];
 }
 
 /** À appeler en tête de chaque page et action d'administration. */
@@ -88,6 +88,26 @@ function require_admin(): array
     return $u;
 }
 
+/** Rôles : « admin » (tout) et « editor » (rédacteur : pages, véhicules, partage, images, demandes, statistiques). */
+const ROLES = ['admin' => 'Administrateur', 'editor' => 'Rédacteur'];
+
+function is_admin(array $u): bool
+{
+    return ($u['role'] ?? 'admin') === 'admin';
+}
+
+/** Pages et actions réservées aux administrateurs (comptes, réglages techniques, sauvegarde & base). */
+function require_full_admin(): array
+{
+    $u = require_admin();
+    if (!is_admin($u)) {
+        if (str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/api/')) json_response(['ok' => false, 'message' => 'Action réservée aux administrateurs.'], 403);
+        flash('err', 'Cette page est réservée aux administrateurs.');
+        redirect('/admin/');
+    }
+    return $u;
+}
+
 function password_problem(string $pw): ?string
 {
     if (mb_strlen($pw) < 12) return 'Le mot de passe doit contenir au moins 12 caractères.';
@@ -95,8 +115,32 @@ function password_problem(string $pw): ?string
     return null;
 }
 
-function create_user(string $email, string $name, string $password): void
+function create_user(string $email, string $name, string $password, string $role = 'admin'): void
 {
-    db_exec('INSERT INTO users (email, name, password_hash, session_version, created_at) VALUES (?, ?, ?, 1, ?)',
-        [mb_strtolower(trim($email)), clean_text($name, 100), password_hash($password, PASSWORD_DEFAULT), now()]);
+    db_exec('INSERT INTO users (email, name, password_hash, session_version, role, created_at) VALUES (?, ?, ?, 1, ?, ?)',
+        [mb_strtolower(trim($email)), clean_text($name, 100), password_hash($password, PASSWORD_DEFAULT), isset(ROLES[$role]) ? $role : 'editor', now()]);
+}
+
+/* ---------------- Invitations (lien à usage unique pour créer son propre compte) ---------------- */
+
+const INVITATION_DAYS = 7;
+
+/** Crée une invitation et renvoie le jeton en clair (seule son empreinte est stockée). */
+function create_invitation(string $role, string $email, string $name, int $by): string
+{
+    $token = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
+    db_exec('INSERT INTO invitations (token_hash, role, email, name, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+        hash('sha256', $token), isset(ROLES[$role]) ? $role : 'editor', mb_strtolower(trim($email)), clean_text($name, 100), $by,
+        now(), gmdate('Y-m-d H:i:s', time() + INVITATION_DAYS * 86400),
+    ]);
+    return $token;
+}
+
+/** Invitation valide (non utilisée, non expirée) pour ce jeton, sinon null. */
+function find_invitation(string $token): ?array
+{
+    if (strlen($token) < 20 || strlen($token) > 100) return null;
+    $inv = db_one('SELECT * FROM invitations WHERE token_hash = ?', [hash('sha256', $token)]);
+    if (!$inv || $inv['used_at'] || $inv['expires_at'] < gmdate('Y-m-d H:i:s')) return null;
+    return $inv;
 }

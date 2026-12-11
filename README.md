@@ -90,8 +90,24 @@ Le code n'utilise que du SQL commun aux deux moteurs. Les schémas sont dans `ap
 - **Partage Facebook** : bouton « Partager » sur chaque véhicule. Il prépare le lien à partager (aperçu automatique avec un collage 1200×630 des photos, fabriqué par le serveur dans `media/share/`), le texte de la publication à copier et les photos en JPEG à télécharger pour un carrousel. Aucune clé d'accès Facebook n'est nécessaire ; l'aperçu ne fonctionne qu'avec le site en ligne.
 - **Demandes de reprise** : formulaires reçus (aussi envoyés par e-mail), lu / non lu.
 - **Coordonnées & réglages** : adresse, téléphones, horaires, réseaux sociaux, logo, destinataire des formulaires, bandeau cookies.
-- **Comptes** : mot de passe, ajout et suppression d'administrateurs.
+- **Statistiques** : visites, visiteurs uniques, pages vues, durée des visites, temps par page, pages les plus vues, sources, appareils, visiteurs qui reviennent (7 jours à 12 mois). Mesure maison sans cookie : voir ci-dessous.
+- **Comptes** : mot de passe, invitations, rôles, suppression des comptes.
 - **Sauvegarde & base** : export SQL, migration vers MySQL.
+
+### Rôles et invitations
+
+- **Administrateur** : tout.
+- **Rédacteur** : véhicules (et partage), pages & textes, images, demandes, statistiques, coordonnées & réglages, son propre mot de passe. Pas d'accès aux comptes ni à « Sauvegarde & base ».
+
+Pour ajouter quelqu'un : Admin → *Comptes* → *Inviter un utilisateur*. Le lien généré (`/admin/installation/?invitation=…`) est valable 7 jours, ne fonctionne qu'une fois et n'est affiché qu'une fois (seule son empreinte est stockée). La personne y choisit elle-même son mot de passe. `setup_token` ne sert plus qu'à créer le tout premier compte.
+
+### Statistiques et vie privée (RGPD / ePrivacy, Belgique)
+
+- Aucun cookie ni stockage dans le navigateur pour les chiffres de base, aucun service tiers, aucune adresse IP enregistrée.
+- Identifiant de visiteur = empreinte (IP + navigateur + sel aléatoire du jour) ; le sel est effacé après 48 h, d'où des visiteurs uniques comptés par jour.
+- « Visiteurs qui reviennent » : uniquement si le visiteur a cliqué « Accepter » dans le bandeau cookies (le navigateur garde la date de sa dernière visite).
+- Do Not Track / Global Privacy Control respectés, robots et administrateurs connectés exclus, données brutes effacées après 13 mois.
+- À mentionner dans la page « Mes droits RGPD » (finalité : statistiques de fréquentation ; base : intérêt légitime ; données : pages vues, site d'origine, type d'appareil ; conservation 13 mois ; pas de transfert à des tiers).
 
 ## Sécurité
 

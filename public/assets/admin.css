@@ -173,6 +173,14 @@ html, body { margin: 0; }
 .adm-table th, .adm-table td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #f0f1f3; }
 .adm-table th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--a-muted); font-weight: 600; background: #fafbfc; }
 .adm-table a { text-decoration: none; }
+.adm-row-actions { display: inline-flex; gap: 14px; align-items: center; }
+.adm-row-actions form { margin: 0; }
+.adm-copy { display: flex; gap: 8px; }
+.adm-copy input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid #8a8f98; border-radius: 6px; background: #f9fafb; }
+.adm-invite-new { border-color: var(--a-ok); }
+.adm-details { margin-top: 22px; }
+.adm-details summary { cursor: pointer; color: var(--a-muted); }
+.adm-details[open] summary { margin-bottom: 12px; }
 .adm-two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
 
 /* Véhicules */
@@ -260,3 +268,43 @@ html, body { margin: 0; }
 .share-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .share-photo span { display: block; padding: 6px 8px; font-size: 13px; text-align: center; }
 .share-photo:hover { border-color: var(--a-red); }
+
+/* ============================ Statistiques ============================ */
+.st-periods { display: inline-flex; background: #fff; border: 1px solid var(--a-border); border-radius: 8px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.st-periods a { padding: 6px 12px; border-radius: 6px; text-decoration: none; color: var(--a-text); font-size: 14px; }
+.st-periods a:hover { background: var(--a-bg); }
+.st-periods a[aria-current="page"] { background: var(--a-dark); color: #fff; }
+.st-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.st-kpi { background: #fff; border: 1px solid var(--a-border); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.st-kpi > span { color: var(--a-muted); font-size: 13px; }
+.st-kpi sup a { text-decoration: none; margin-left: 2px; }
+.st-kpi strong { font-size: 26px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+.st-kpi small { font-size: 12px; }
+.st-delta { font-size: 12px; color: var(--a-muted); }
+.st-delta.up { color: var(--a-ok); }
+.st-delta.down { color: var(--a-err); }
+.st-chart { margin: 0; }
+.st-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.st-grid { stroke: #eceef1; stroke-width: 1; }
+.st-base { stroke: #c4c8cf; stroke-width: 1; }
+.st-axis { fill: var(--a-muted); font-size: 11px; font-family: inherit; }
+.st-bar path { fill: var(--a-red); transition: fill .15s; }
+.st-bar .st-hit { fill: transparent; }
+.st-bar:hover path { fill: var(--a-red-dark); }
+.st-bar:hover .st-hit { fill: rgba(19, 21, 29, .04); }
+.st-table-wrap { overflow-x: auto; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.st-table th { text-align: left; font-weight: 600; color: var(--a-muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--a-border); }
+.st-table td { padding: 9px 10px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+.st-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-table a { color: var(--a-text); text-decoration: none; }
+.st-table a:hover { text-decoration: underline; }
+.st-meter { display: block; height: 4px; background: #f0f1f3; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.st-meter i { display: block; height: 100%; background: var(--a-red); border-radius: 2px; }
+.st-list { list-style: none; margin: 0; padding: 0; }
+.st-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid #f0f1f3; font-size: 14px; }
+.st-list li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.st-list .st-meter { grid-column: 1 / -1; margin-top: 2px; }
+.st-notes ol { margin: 0 0 10px; padding-left: 20px; }
+.st-notes li { margin-bottom: 6px; }
+.adm .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

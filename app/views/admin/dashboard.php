@@ -28,6 +28,7 @@
     <a href="/admin/pages/home/">Modifier la page d'accueil</a>
     <a href="/admin/reglages/">Coordonnées & horaires</a>
     <a href="/admin/medias/">Bibliothèque d'images</a>
-    <a href="/admin/outils/">Télécharger une sauvegarde</a>
+    <a href="/admin/statistiques/">Statistiques du site</a>
+    <?php if (is_admin(current_user() ?? [])): ?><a href="/admin/outils/">Télécharger une sauvegarde</a><?php endif ?>
   </div>
 </section>

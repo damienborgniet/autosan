@@ -50,7 +50,7 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
 <link rel="stylesheet" href="<?= e($asset('site.css')) ?>">
 <?= $ld ?>
 </head>
-<body>
+<body<?= http_response_code() === 404 ? ' data-nostats' : '' ?>>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="site-header<?= $isHome ? ' is-home' : '' ?>" id="site-header">
   <div class="header-inner">
@@ -80,12 +80,14 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
   </div>
 </footer>
 <?php if ($s['cookies']['text']): ?>
-<div class="cookie-bar" role="region" aria-label="Cookies" hidden>
+<div class="cookie-bar" role="region" aria-label="Consentement aux cookies" hidden>
   <p>
-    <?= e($s['cookies']['text']) ?>
-    <button type="button" class="cookie-btn accept" data-consent="accepted">Accepter</button>
-    <button type="button" class="cookie-btn refuse" data-consent="refused">Refuser</button>
-    <?php if ($s['cookies']['linkUrl']): ?><a href="<?= e($s['cookies']['linkUrl']) ?>" class="cookie-link">En savoir plus</a><?php endif ?>
+    <span class="cookie-text"><?= e($s['cookies']['text']) ?></span>
+    <span class="cookie-actions">
+      <button type="button" class="cookie-btn accept" data-consent="accepted">Accepter</button>
+      <button type="button" class="cookie-btn refuse" data-consent="refused">Refuser</button>
+      <?php if ($s['cookies']['linkUrl']): ?><a href="<?= e($s['cookies']['linkUrl']) ?>" class="cookie-link">En savoir plus</a><?php endif ?>
+    </span>
   </p>
 </div>
 <?php endif ?>

@@ -7,10 +7,15 @@ $links = [
     ['/admin/pages/', 'Pages & textes', false],
     ['/admin/medias/', 'Images', false],
     ['/admin/demandes/', 'Demandes de reprise', false],
+    ['/admin/statistiques/', 'Statistiques', false],
     ['/admin/reglages/', 'Coordonnées & réglages', false],
-    ['/admin/compte/', 'Comptes', false],
-    ['/admin/outils/', 'Sauvegarde & base', false],
 ];
+if (is_admin($user)) {
+    $links[] = ['/admin/compte/', 'Comptes', false];
+    $links[] = ['/admin/outils/', 'Sauvegarde & base', false];
+} else {
+    $links[] = ['/admin/compte/', 'Mon compte', false];
+}
 $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/' . $f) ?: 1);
 ?><!DOCTYPE html>
 <html lang="fr">
@@ -37,7 +42,7 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
       <a href="/" target="_blank" rel="noopener">Voir le site ↗</a>
     </nav>
     <div class="adm-user">
-      <span title="<?= e($user['email']) ?>"><?= e($user['name'] ?: $user['email']) ?></span>
+      <span title="<?= e($user['email']) ?>"><?= e($user['name'] ?: $user['email']) ?> <small class="adm-muted">· <?= e(ROLES[$user['role']] ?? '') ?></small></span>
       <form method="post" action="/admin/logout/"><?= csrf_field() ?><button class="adm-link">Se déconnecter</button></form>
     </div>
   </aside>

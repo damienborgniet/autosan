@@ -41,6 +41,7 @@ require APP_DIR . '/lib/seo.php';
 require APP_DIR . '/lib/auth.php';
 require APP_DIR . '/lib/mail.php';
 require APP_DIR . '/lib/share.php';
+require APP_DIR . '/lib/stats.php';
 
 set_exception_handler(function (Throwable $e) {
     error_log((string)$e);

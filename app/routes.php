@@ -27,6 +27,8 @@ $routes = [
     ['GET', '#^/sitemap\.xml$#', 'site_sitemap'],
     ['GET', '#^/(sitemap_index|page-sitemap)\.xml$#', fn() => redirect('/sitemap.xml', 301)],
     ['GET', '#^/robots\.txt$#', 'site_robots'],
+    ['POST', '#^/stats/vue/$#', 'stats_collect'],
+    ['POST', '#^/stats/duree/$#', 'stats_duration'],
     ['GET', '#^/(wp-admin|wp-login\.php)/#', fn() => redirect('/admin/', 302)],
 
     // ---- Administration ----
@@ -49,6 +51,7 @@ $routes = [
     ['POST', '#^/admin/demandes/(\d+)/(lu|nonlu|supprimer)/$#', 'admin_submission_action'],
     ['GET|POST', '#^/admin/compte/$#', 'admin_account'],
     ['GET|POST', '#^/admin/outils/$#', 'admin_tools'],
+    ['GET', '#^/admin/statistiques/$#', 'admin_stats'],
     // API JSON utilisée par l'interface d'administration
     ['GET', '#^/admin/api/media/$#', 'api_media_list'],
     ['POST', '#^/admin/api/upload/$#', 'api_upload'],

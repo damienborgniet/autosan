@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   name VARCHAR(100) NOT NULL DEFAULT '',
   password_hash VARCHAR(255) NOT NULL,
   session_version INT NOT NULL DEFAULT 1,
+  role VARCHAR(20) NOT NULL DEFAULT 'admin',
   created_at VARCHAR(19) NOT NULL,
   last_login_at VARCHAR(19) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -88,4 +89,38 @@ CREATE TABLE IF NOT EXISTS submissions (
   ip VARCHAR(64) NULL,
   is_read TINYINT NOT NULL DEFAULT 0,
   created_at VARCHAR(19) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Rôles, invitations et statistiques de fréquentation (ajoutés par db_migrate() sur les bases existantes)
+CREATE TABLE IF NOT EXISTS invitations (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
+  role VARCHAR(20) NOT NULL DEFAULT 'editor',
+  email VARCHAR(190) NOT NULL DEFAULT '',
+  name VARCHAR(100) NOT NULL DEFAULT '',
+  created_by INT NULL,
+  created_at VARCHAR(19) NOT NULL,
+  expires_at VARCHAR(19) NOT NULL,
+  used_at VARCHAR(19) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stats_hits (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  day VARCHAR(10) NOT NULL,
+  created_at VARCHAR(19) NOT NULL,
+  visitor VARCHAR(16) NOT NULL,
+  visit VARCHAR(16) NOT NULL,
+  path VARCHAR(255) NOT NULL,
+  referrer VARCHAR(120) NOT NULL DEFAULT '',
+  device VARCHAR(10) NOT NULL DEFAULT '',
+  returning_visitor TINYINT NULL,
+  duration INT NOT NULL DEFAULT 0,
+  INDEX idx_stats_day (day),
+  INDEX idx_stats_visitor (visitor, created_at),
+  INDEX idx_stats_visit (visit)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stats_salt (
+  day VARCHAR(10) NOT NULL PRIMARY KEY,
+  salt VARCHAR(64) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
