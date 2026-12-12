@@ -171,7 +171,7 @@ function admin_dashboard(): string
 {
     $u = require_admin();
     $stats = [];
-    foreach (['published', 'draft', 'sold'] as $st) $stats[$st] = (int)db_val('SELECT COUNT(*) FROM cars WHERE status = ?', [$st]);
+    foreach (array_keys(CAR_STATUSES) as $st) $stats[$st] = (int)db_val('SELECT COUNT(*) FROM cars WHERE status = ?', [$st]);
     $stats['unread'] = (int)db_val('SELECT COUNT(*) FROM submissions WHERE is_read = 0');
     $recent = db_all('SELECT id, data, created_at, is_read FROM submissions ORDER BY created_at DESC LIMIT 5');
     return admin_layout('Tableau de bord', render('admin/dashboard', compact('stats', 'recent')), $u);
@@ -213,7 +213,7 @@ function admin_car_share(string $id): string
     }
     return admin_layout('Partager : ' . car_full_title($car), render('admin/car_share', [
         'car' => $car, 'url' => $url, 'text' => share_text($car, get_settings(), $url), 'collage' => $collage,
-        'local' => (bool)preg_match('#^https?://(localhost|127\.0\.0\.1|\[::1\])#', $url), 'published' => $car['status'] !== 'draft',
+        'local' => (bool)preg_match('#^https?://(localhost|127\.0\.0\.1|\[::1\])#', $url), 'published' => in_array($car['status'], ['published', 'sold'], true),
     ]), $u);
 }
 
@@ -274,8 +274,8 @@ function admin_car_save(): string
         'previous_owners' => $int('previous_owners', 50), 'body_type' => $oneOf('body_type', BODY_TYPES),
         'color' => clean_text(post('color'), 60), 'doors' => $int('doors', 10), 'seats' => $int('seats', 60),
         'description' => clean_rich_text((string)post('description')),
-        'equipment' => implode("\n", array_filter(array_map('trim', explode("\n", clean_text(post('equipment'), 10000))))),
-        'status' => $oneOf('status', ['published', 'draft', 'sold'], 'draft'),
+        'equipment' => car_equipment_from_post(),
+        'status' => $oneOf('status', array_keys(CAR_STATUSES), 'draft'),
         'featured' => post('featured') ? 1 : 0,
         'updated_at' => now(),
     ];
@@ -302,12 +302,52 @@ function admin_car_save(): string
     redirect("/admin/vehicules/$carId/");
 }
 
+/* ============================ Import AutoScout24 ============================ */
+
+function admin_autoscout(): string
+{
+    $u = require_admin();
+    $error = '';
+    $r = ['new' => [], 'gone' => [], 'total' => 0];
+    try {
+        $r = autoscout_check();
+    } catch (Throwable $e) {
+        $error = $e->getMessage();
+    }
+    return admin_layout('Importer depuis AutoScout24', render('admin/autoscout', $r + ['error' => $error, 'dealerUrl' => autoscout_dealer_url()]), $u);
+}
+
+/** Importe UNE annonce (appelé en boucle par admin.js, pour rester sous la limite de temps de l'hébergement). */
+function api_autoscout_import(): string
+{
+    require_admin();
+    csrf_check();
+    try {
+        $r = autoscout_import((string)post('id'));
+        json_response(['ok' => true] + $r);
+    } catch (Throwable $e) {
+        json_response(['ok' => false, 'message' => $e->getMessage()]);
+    }
+}
+
+/** Équipements cochés + équipements saisis librement (un par ligne), sans doublon. */
+function car_equipment_from_post(): string
+{
+    $lines = [];
+    foreach ((array)post('equipment_pick', []) as $e) if (in_array($e, CAR_EQUIPMENT_COMMON, true)) $lines[mb_strtolower($e)] = $e;
+    foreach (explode("\n", clean_text(post('equipment'), 10000)) as $e) {
+        $e = trim($e);
+        if ($e !== '' && !isset($lines[mb_strtolower($e)])) $lines[mb_strtolower($e)] = $e;
+    }
+    return implode("\n", $lines);
+}
+
 function api_car_status(): string
 {
     require_admin();
     csrf_check();
     $st = (string)post('status');
-    if (!in_array($st, ['published', 'draft', 'sold'], true)) json_response(['ok' => false], 400);
+    if (!isset(CAR_STATUSES[$st])) json_response(['ok' => false], 400);
     db_exec('UPDATE cars SET status = ?, updated_at = ? WHERE id = ?', [$st, now(), (string)post('id')]);
     json_response(['ok' => true]);
 }

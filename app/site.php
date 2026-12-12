@@ -64,7 +64,7 @@ function site_car(string $slug): string
 function site_share_image(string $slug, string $hash): string
 {
     $car = get_public_car($slug);
-    if (!$car || !share_has_collage($car) || $car['status'] === 'draft') return site_not_found();
+    if (!$car || !share_has_collage($car) || !in_array($car['status'], ['published', 'sold'], true)) return site_not_found();
     $path = share_image_path($car);
     if (!is_file($path)) {
         $path = share_build($car);

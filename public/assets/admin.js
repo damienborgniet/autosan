@@ -298,6 +298,7 @@
     var list = $('[data-photo-list]', photos), form = photos.closest('form');
     var input = $('[data-upload-input]', photos), btn = $('[data-upload-btn]', photos), err = $('[data-upload-error]', photos);
     var submit = form && $('[data-submit]', form);
+    var btnLabel = btn.textContent;
     var refresh = function () {
       $('[data-photo-count]', photos).textContent = list.children.length;
       $$('[data-photo]', list).forEach(function (li, i) { $('img', li).alt = 'Photo ' + (i + 1); });
@@ -313,7 +314,7 @@
       err.hidden = true;
       if (submit) submit.disabled = true;
       uploadFiles(files, function (d, t) { btn.disabled = true; btn.textContent = 'Envoi des photos : ' + d + '/' + t + '…'; }).then(function (r) {
-        btn.disabled = false; btn.textContent = 'Ajouter des photos';
+        btn.disabled = false; btn.textContent = btnLabel;
         if (submit) submit.disabled = false;
         r.media.forEach(add);
         if (r.errors.length) { err.textContent = r.errors.join('\n'); err.hidden = false; }
@@ -361,6 +362,133 @@
     var hp = $('[data-hp]');
     var upd = function () { var v = parseInt(kw.value, 10); hp.textContent = v > 0 ? '= ' + Math.round(v * 1.35962) + ' ch' : ' '; };
     kw.addEventListener('input', upd); upd();
+  }
+
+  /* ---------------- Formulaire véhicule : chips, curseurs ---------------- */
+  var cf = $('[data-car-form]');
+  if (cf) {
+    var changed = function () { cf.dispatchEvent(new Event('autosan:changed')); };
+    var models = {};
+    try { models = JSON.parse(cf.getAttribute('data-models') || '{}'); } catch (e) {}
+    var makeInput = $('[data-make-input]', cf), makeFree = $('[data-make-free]', cf);
+    var modelInput = $('[data-model-input]', cf), modelFree = $('[data-model-free]', cf);
+    var modelWrap = $('[data-model-wrap]', cf), modelChips = $('[data-model-chips]', cf);
+    var uid = 0;
+
+    // Modèles proposés pour la marque choisie (+ « Autre… » = saisie libre)
+    var renderModels = function () {
+      var list = models[makeInput.value] || [];
+      var cur = modelInput.value;
+      var known = list.indexOf(cur) >= 0;
+      var h = '';
+      list.forEach(function (m) {
+        var id = 'cf-model-' + (++uid);
+        h += '<input type="radio" class="cf-chip-input" name="model_pick" id="' + id + '" value="' + esc(m) + '"' + (m === cur ? ' checked' : '') + '><label class="cf-chip" for="' + id + '">' + esc(m) + '</label>';
+      });
+      h += '<input type="radio" class="cf-chip-input" name="model_pick" id="cf-model-other" value="__other"' + (!known && cur ? ' checked' : '') + '><label class="cf-chip cf-chip-other" for="cf-model-other">' + (list.length ? 'Autre…' : 'Saisir le modèle') + '</label>';
+      modelChips.innerHTML = h;
+      modelWrap.hidden = !makeInput.value;
+      modelFree.hidden = list.length > 0 && (known || !cur);
+      if (!list.length) { var o = $('#cf-model-other', modelChips); if (o) o.checked = true; }
+    };
+    var setMake = function (val) {
+      var radio = $$('input[name="make_pick"]', cf).filter(function (r) { return r.value === val; })[0];
+      if (radio) { radio.checked = true; makeFree.hidden = true; }
+      else { $('#cf-make-other', cf).checked = true; makeFree.hidden = false; }
+      if (makeInput.value !== val) { makeInput.value = val; modelInput.value = ''; }
+      renderModels(); changed();
+    };
+    var setModel = function (val) {
+      modelInput.value = val;
+      renderModels(); changed();
+    };
+    cf.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.name === 'make_pick') {
+        if (t.value === '__other') { makeFree.hidden = false; if (models[makeInput.value]) { makeInput.value = ''; modelInput.value = ''; } renderModels(); makeInput.focus(); }
+        else setMake(t.value);
+      } else if (t.name === 'model_pick') {
+        if (t.value === '__other') { modelFree.hidden = false; if ((models[makeInput.value] || []).indexOf(modelInput.value) >= 0) modelInput.value = ''; modelInput.focus(); }
+        else { modelFree.hidden = true; setModel(t.value); }
+      } else if (t.name === 'color_pick') {
+        $('[data-color-input]', cf).value = t.value; changed();
+      }
+    });
+    makeInput.addEventListener('input', function () { modelInput.value = modelInput.value; renderModels(); });
+    renderModels();
+
+    // Couleur saisie à la main : la pastille correspondante se coche (ou se décoche)
+    var colorInput = $('[data-color-input]', cf);
+    colorInput.addEventListener('input', function () {
+      var c = colorInput.value.trim().toLowerCase();
+      $$('input[name="color_pick"]', cf).forEach(function (r) { var v = r.value.toLowerCase(); r.checked = c === v || c.indexOf(v + ' ') === 0; });
+    });
+
+    // Curseurs ↔ champs (les deux restent modifiables, le champ fait foi)
+    var digits = function (s) { return String(s).replace(/[^\d]/g, ''); };
+    var thousands = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+    $$('[data-range]', cf).forEach(function (box) {
+      var slider = $('[data-range-slider]', box), field = $('[data-range-input]', box), fmt = box.getAttribute('data-format');
+      var toNum = function () {
+        if (fmt === 'decimal') { var f = parseFloat(field.value.replace(',', '.')); return isNaN(f) ? null : f; }
+        var d = digits(field.value); return d === '' ? null : parseInt(d, 10);
+      };
+      var paint = function () {
+        var n = toNum();
+        box.classList.toggle('is-empty', n === null);
+        if (n !== null) slider.value = Math.max(+slider.min, Math.min(+slider.max, n));
+        var pct = n === null ? 0 : (slider.value - slider.min) / (slider.max - slider.min) * 100;
+        slider.style.setProperty('--fill', pct + '%');
+      };
+      slider.addEventListener('input', function () {
+        var n = +slider.value;
+        field.value = fmt === 'decimal' ? n.toFixed(1).replace('.', ',') : (fmt === 'thousands' ? thousands(n) : String(n));
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      field.addEventListener('input', paint);
+      field.addEventListener('blur', function () {
+        if (fmt === 'thousands' && digits(field.value)) field.value = thousands(digits(field.value));
+      });
+      paint();
+    });
+
+    // 1re immatriculation : mois + année → champ caché AAAA-MM
+    var reg = $('[data-first-reg]', cf);
+    if (reg) {
+      var ry = $('[data-reg-year]', reg), rm = $('[data-reg-month]', reg), rv = $('[data-reg-value]', reg), age = $('[data-reg-age]', reg);
+      var syncReg = function (init) {
+        var y = digits(ry.value);
+        if (y.length === 4 && !rm.value) rm.value = '01';
+        rv.value = y.length === 4 && rm.value ? y + '-' + rm.value : '';
+        var a = new Date().getFullYear() - parseInt(y, 10);
+        age.textContent = y.length === 4 && a >= 0 ? (a === 0 ? 'Véhicule de l\'année' : a + ' an' + (a > 1 ? 's' : '')) : ' ';
+        if (init !== true) changed();
+      };
+      ry.addEventListener('input', syncReg); rm.addEventListener('change', syncReg); syncReg(true);
+    }
+
+    // Propriétaires : boutons − / +
+    $$('[data-stepper]', cf).forEach(function (st) {
+      var f = $('input', st);
+      st.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-step]'); if (!b) return;
+        var n = Math.max(0, Math.min(20, (parseInt(f.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10)));
+        f.value = n; changed();
+      });
+    });
+
+    // Validation douce avant envoi
+    cf.addEventListener('submit', function (e) {
+      var miss = !makeInput.value.trim() ? makeInput : (!modelInput.value.trim() ? modelInput : null);
+      if (!miss) return;
+      e.preventDefault();
+      if (miss === makeInput) { makeFree.hidden = false; $('#cf-make-other', cf).checked = true; }
+      else { modelWrap.hidden = false; modelFree.hidden = false; }
+      miss.setAttribute('aria-invalid', 'true');
+      miss.focus();
+      miss.closest('fieldset').scrollIntoView({ block: 'center' });
+    });
+
   }
 
   /* ---------------- Double authentification : QR code (généré ici, le secret ne sort pas du navigateur) ---------------- */
@@ -422,8 +550,45 @@
         li.setAttribute('data-status', sel.value);
         li.className = 'adm-car status-' + sel.value;
         sel.className = 'adm-status ' + sel.value;
-        var view = $('[data-car-view]', li); if (view) view.hidden = sel.value === 'draft';
+        var view = $('[data-car-view]', li); if (view) view.hidden = sel.value === 'draft' || sel.value === 'disabled';
+        var badge = $('.adm-badge-disabled', li); if (badge && sel.value !== 'disabled') badge.remove();
       });
+    });
+  }
+
+  /* ---------------- Import AutoScout24 : une annonce par requête ---------------- */
+  var as24 = $('[data-as24-import]');
+  if (as24) {
+    as24.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var boxes = Array.prototype.filter.call(as24.querySelectorAll('input[name="ids[]"]'), function (b) { return b.checked && !b.disabled; });
+      var go = $('[data-as24-go]', as24), progress = $('[data-as24-progress]', as24);
+      if (!boxes.length) { progress.textContent = 'Cochez au moins une annonce.'; return; }
+      go.disabled = true;
+      var done = 0, ok = 0;
+      var next = function () {
+        if (done >= boxes.length) {
+          go.disabled = false;
+          progress.innerHTML = ok + ' véhicule' + (ok > 1 ? 's' : '') + ' importé' + (ok > 1 ? 's' : '') + ' (statut « Désactivée »). <a href="/admin/vehicules/">Voir la liste des véhicules</a>';
+          return;
+        }
+        var box = boxes[done], row = box.closest('[data-as24-row]'), state = $('[data-as24-state]', row);
+        progress.textContent = 'Import ' + (done + 1) + ' sur ' + boxes.length + '…';
+        state.className = 'as24-state is-busy'; state.textContent = 'Import en cours…';
+        api('/admin/api/autoscout/import/', { id: box.value }).then(function (r) {
+          if (r && r.ok) {
+            ok++; box.checked = false; box.disabled = true;
+            state.className = 'as24-state is-ok';
+            state.innerHTML = '✓ Importé (' + r.photos + ' photo' + (r.photos > 1 ? 's' : '') + ') · <a href="/admin/vehicules/' + r.id + '/">Ouvrir</a>';
+          } else {
+            state.className = 'as24-state is-err';
+            state.textContent = '✗ ' + ((r && r.message) || 'Échec de l\'import');
+          }
+        }).catch(function () {
+          state.className = 'as24-state is-err'; state.textContent = '✗ Erreur réseau';
+        }).then(function () { done++; next(); });
+      };
+      next();
     });
   }
 

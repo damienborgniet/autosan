@@ -94,6 +94,14 @@ Le code n'utilise que du SQL commun aux deux moteurs. Les schémas sont dans `ap
 - **Comptes** : mot de passe, invitations, rôles, suppression des comptes.
 - **Sauvegarde & base** : export SQL, migration vers MySQL.
 
+### Formulaire d'annonce
+
+Formulaire en 6 étapes, photos en premier : marques et modèles en un clic (+ « Autre… » en saisie libre), curseurs doublés de champs modifiables à la main (prix, km, année, puissance, consommation, CO₂), carburant / boîte / carrosserie / portes / places en boutons, pastilles de couleur, équipements courants à cocher.
+
+### Import AutoScout24
+
+Véhicules → « Importer depuis AutoScout24 » : liste les annonces de la page AutoScout24 du garage absentes du site (identifiant AutoScout24 = `legacy_id`) et les importe avec le statut **Désactivée** (non visible). Adresse de la page réglable dans Coordonnées & réglages.
+
 ### Rôles et invitations
 
 - **Administrateur** : tout.

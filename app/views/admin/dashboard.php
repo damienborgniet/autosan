@@ -6,6 +6,7 @@
 <div class="adm-cards">
   <a href="/admin/vehicules/" class="adm-card"><strong><?= $stats['published'] ?></strong><span>véhicules en ligne</span></a>
   <a href="/admin/vehicules/" class="adm-card"><strong><?= $stats['draft'] ?></strong><span>brouillons</span></a>
+  <?php if ($stats['disabled']): ?><a href="/admin/vehicules/" class="adm-card adm-card-disabled"><strong><?= $stats['disabled'] ?></strong><span>désactivée<?= $stats['disabled'] > 1 ? 's' : '' ?> à vérifier</span></a><?php endif ?>
   <a href="/admin/vehicules/" class="adm-card"><strong><?= $stats['sold'] ?></strong><span>vendus</span></a>
   <a href="/admin/demandes/" class="adm-card"><strong><?= $stats['unread'] ?></strong><span>demandes non lues</span></a>
 </div>

@@ -142,6 +142,9 @@ function settings_fields(): array
         f('group', 'forms', 'Formulaires', ['fields' => [
             f('email', 'notificationEmail', 'Adresse qui reçoit les demandes de reprise'),
         ]]),
+        f('group', 'autoscout', 'AutoScout24', ['fields' => [
+            f('url', 'dealerUrl', 'Page AutoScout24 du garage (liste de ses annonces) — vide = ' . AUTOSCOUT_DEFAULT_URL),
+        ]]),
         f('group', 'cookies', 'Bandeau cookies', ['fields' => [
             f('textarea', 'text', 'Texte'),
             f('url', 'linkUrl', 'Lien « En savoir plus »'),
@@ -152,6 +155,13 @@ function settings_fields(): array
 const FUELS = ['Essence', 'Diesel', 'Hybride essence', 'Hybride diesel', 'Plug-in hybride', 'Electrique', 'GPL (LPG)', 'CNG', 'Autre'];
 const TRANSMISSIONS = ['Boîte manuelle', 'Boîte automatique', 'Semi-automatique'];
 const VEHICLE_TYPES = ['Occasion', 'Neuf', 'Démonstration', 'Véhicule de collection', 'Oldtimer'];
+/** Statuts d'une annonce. Seuls « published » et « sold » sont visibles sur le site public. */
+const CAR_STATUSES = [
+    'published' => 'En ligne',
+    'draft' => 'Brouillon',
+    'disabled' => 'Désactivée',
+    'sold' => 'Vendu',
+];
 const BODY_TYPES = ['', 'Berline', 'Break', 'Citadine', 'Coupé', 'Cabriolet', 'SUV / Tout-terrain', 'Monospace', 'Utilitaire', 'Autre'];
 
 /** Valide et nettoie une valeur selon la définition des champs. */
@@ -271,3 +281,48 @@ function save_page(string $key, array $content, string $seoTitle, string $seoDes
         db_exec('INSERT INTO pages (seo_title, seo_description, og_image, content, updated_at, page_key) VALUES (?, ?, ?, ?, ?, ?)', $params);
     }
 }
+
+/* ---------------- Aides à la saisie du formulaire d'annonce ---------------- */
+
+/** Marques proposées en un clic, avec leurs modèles courants (le champ libre reste toujours possible). */
+const CAR_MAKES_MODELS = [
+    'Audi' => ['A1', 'A3', 'A4', 'A5', 'A6', 'Q2', 'Q3', 'Q5', 'Q7', 'Q8', 'e-tron', 'TT'],
+    'BMW' => ['Série 1', 'Série 2', 'Série 3', 'Série 4', 'Série 5', 'X1', 'X2', 'X3', 'X5', 'i3', 'i4', 'iX'],
+    'Citroën' => ['C1', 'C3', 'C3 Aircross', 'C4', 'C5 Aircross', 'Berlingo', 'SpaceTourer'],
+    'Dacia' => ['Sandero', 'Duster', 'Jogger', 'Spring', 'Logan'],
+    'Fiat' => ['500', '500X', 'Panda', 'Tipo', 'Doblo'],
+    'Ford' => ['Fiesta', 'Focus', 'Puma', 'Kuga', 'Mondeo', 'Mustang', 'Transit', 'Tourneo Courier', 'Tourneo Connect'],
+    'Hyundai' => ['i10', 'i20', 'i30', 'Kona', 'Tucson', 'Santa Fe', 'Ioniq'],
+    'Jaguar' => ['E-Pace', 'F-Pace', 'F-Type', 'XE', 'XF'],
+    'Kia' => ['Picanto', 'Rio', 'Ceed', 'Stonic', 'Niro', 'Sportage', 'Sorento', 'EV6'],
+    'Land Rover' => ['Defender', 'Discovery', 'Discovery Sport', 'Range Rover', 'Range Rover Evoque', 'Range Rover Sport', 'Range Rover Velar'],
+    'Mazda' => ['2', '3', '6', 'CX-3', 'CX-30', 'CX-5', 'MX-5'],
+    'Mercedes-Benz' => ['Classe A', 'Classe B', 'Classe C', 'Classe E', 'CLA', 'GLA', 'GLB', 'GLC', 'GLE', 'A 35 AMG', 'C 180', 'CLA 180', 'Vito', 'Sprinter'],
+    'MG' => ['MG3', 'MG4', 'ZS', 'HS', 'MGB', 'MGC'],
+    'Mini' => ['Mini', 'Clubman', 'Countryman', 'Cabrio'],
+    'Nissan' => ['Micra', 'Juke', 'Qashqai', 'X-Trail', 'Leaf'],
+    'Opel' => ['Corsa', 'Astra', 'Mokka', 'Crossland', 'Grandland', 'Zafira'],
+    'Peugeot' => ['108', '208', '308', '508', '2008', '3008', '5008', 'Partner', 'Rifter'],
+    'Porsche' => ['911', 'Boxster', 'Cayman', 'Cayenne', 'Macan', 'Panamera', 'Taycan'],
+    'Renault' => ['Twingo', 'Clio', 'Captur', 'Mégane', 'Arkana', 'Austral', 'Kadjar', 'Scénic', 'Kangoo', 'Zoe'],
+    'Seat' => ['Ibiza', 'Leon', 'Arona', 'Ateca', 'Tarraco'],
+    'Skoda' => ['Fabia', 'Scala', 'Octavia', 'Superb', 'Kamiq', 'Karoq', 'Kodiaq', 'Enyaq'],
+    'Tesla' => ['Model 3', 'Model Y', 'Model S', 'Model X'],
+    'Toyota' => ['Aygo', 'Yaris', 'Yaris Cross', 'Corolla', 'C-HR', 'RAV4', 'Prius'],
+    'Volkswagen' => ['Up!', 'Polo', 'Golf', 'T-Roc', 'T-Cross', 'Tiguan', 'Touran', 'Passat', 'ID.3', 'ID.4', 'Caddy', 'Transporter'],
+    'Volvo' => ['XC40', 'XC60', 'XC90', 'V40', 'V60', 'S60', 'V90'],
+];
+
+/** Équipements courants cochables (les autres se saisissent librement, un par ligne). */
+const CAR_EQUIPMENT_COMMON = [
+    'GPS', 'Apple CarPlay / Android Auto', 'Bluetooth', 'Climatisation automatique', 'Régulateur de vitesse',
+    'Régulateur adaptatif', 'Caméra de recul', 'Capteurs de stationnement', 'Sièges chauffants', 'Sièges en cuir',
+    'Toit panoramique', 'Jantes en alliage', 'Phares LED', 'Attelage', 'Hayon électrique', 'Démarrage sans clé',
+    'Aide au maintien de voie', 'Vitres teintées',
+];
+
+/** Couleurs proposées en pastilles (nom → teinte d'affichage). */
+const CAR_COLORS = [
+    'Blanc' => '#ffffff', 'Noir' => '#111111', 'Gris' => '#7d8188', 'Argent' => '#c6c9ce', 'Bleu' => '#1f4fa3',
+    'Rouge' => '#c8102e', 'Vert' => '#2e6b3a', 'Beige' => '#d8c8a8', 'Brun' => '#6b4a2f', 'Jaune' => '#f2c200', 'Orange' => '#e8731c',
+];

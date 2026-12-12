@@ -42,6 +42,7 @@ require APP_DIR . '/lib/auth.php';
 require APP_DIR . '/lib/mail.php';
 require APP_DIR . '/lib/share.php';
 require APP_DIR . '/lib/stats.php';
+require APP_DIR . '/lib/autoscout.php';
 require APP_DIR . '/lib/password_reset.php';
 require APP_DIR . '/lib/twofa.php';
 
