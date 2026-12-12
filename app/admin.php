@@ -137,6 +137,8 @@ function admin_install(): string
     if (request_method() === 'POST') {
         csrf_check();
         $v = ['email' => mb_strtolower(clean_text(post('email'), 190)), 'name' => clean_text(post('name'), 100)];
+        // Invitation nominative : l'adresse e-mail est imposée, quoi qu'envoie le formulaire
+        if ($inv && $inv['email'] !== '') $v['email'] = $inv['email'];
         $pw = (string)post('password');
         if (rate_limited('setup:' . client_ip())) $error = 'Trop de tentatives. Réessayez dans 15 minutes.';
         elseif (!$inv && ($token === '' || strlen($token) < 16)) $error = "L'installation web est désactivée : renseignez « setup_token » (16 caractères minimum) dans config.php.";

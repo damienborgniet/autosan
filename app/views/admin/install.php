@@ -18,7 +18,11 @@
     <label class="adm-field"><span>Jeton d'installation</span><input type="password" name="token" required autocomplete="off"></label>
   <?php endif ?>
   <label class="adm-field"><span>Nom</span><input name="name" value="<?= e($v['name']) ?>" autocomplete="name"></label>
-  <label class="adm-field"><span>E-mail</span><input type="email" name="email" value="<?= e($v['email']) ?>" required autocomplete="username"></label>
+  <?php if ($inv && $inv['email'] !== ''): ?>
+    <label class="adm-field"><span>E-mail</span><input type="email" name="email" value="<?= e($inv['email']) ?>" readonly aria-readonly="true" class="adm-locked" autocomplete="username"><small>Cette invitation est réservée à cette adresse.</small></label>
+  <?php else: ?>
+    <label class="adm-field"><span>E-mail</span><input type="email" name="email" value="<?= e($v['email']) ?>" required autocomplete="username"></label>
+  <?php endif ?>
   <label class="adm-field"><span>Mot de passe</span><input type="password" name="password" minlength="12" required autocomplete="new-password" data-pw><?= password_rules_html() ?></label>
   <label class="adm-field"><span>Confirmer le mot de passe</span><input type="password" name="confirm" minlength="12" required autocomplete="new-password"></label>
   <button class="adm-btn primary wide">Créer mon compte</button>

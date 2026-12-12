@@ -463,3 +463,6 @@ html, body { margin: 0; }
 .adm-backup-codes code { font-size: 15px; letter-spacing: .05em; }
 .adm-btn.danger { color: var(--a-err); border-color: var(--a-err); background: #fff; }
 .adm-btn.danger:hover { background: #fff1f1; }
+
+/* Champ imposé (invitation nominative) */
+.adm-field input.adm-locked { background: #f1f2f4 !important; color: #4b5058; cursor: not-allowed; }
