@@ -124,3 +124,15 @@ CREATE TABLE IF NOT EXISTS stats_salt (
   day VARCHAR(10) NOT NULL PRIMARY KEY,
   salt VARCHAR(64) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Réinitialisation du mot de passe par e-mail
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
+  created_at VARCHAR(19) NOT NULL,
+  expires_at VARCHAR(19) NOT NULL,
+  used_at VARCHAR(19) NULL,
+  ip VARCHAR(16) NOT NULL DEFAULT '',
+  INDEX idx_password_resets_user (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

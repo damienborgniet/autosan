@@ -42,6 +42,7 @@ require APP_DIR . '/lib/auth.php';
 require APP_DIR . '/lib/mail.php';
 require APP_DIR . '/lib/share.php';
 require APP_DIR . '/lib/stats.php';
+require APP_DIR . '/lib/password_reset.php';
 
 set_exception_handler(function (Throwable $e) {
     error_log((string)$e);

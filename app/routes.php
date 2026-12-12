@@ -34,6 +34,8 @@ $routes = [
     // ---- Administration ----
     ['GET|POST', '#^/admin/login/$#', 'admin_login'],
     ['GET|POST', '#^/admin/installation/$#', 'admin_install'],
+    ['GET|POST', '#^/admin/mot-de-passe-oublie/$#', 'admin_forgot'],
+    ['GET|POST', '#^/admin/nouveau-mot-de-passe/$#', 'admin_reset'],
     ['POST', '#^/admin/logout/$#', 'admin_logout'],
     ['GET', '#^/admin/$#', 'admin_dashboard'],
     ['GET', '#^/admin/vehicules/$#', 'admin_cars'],

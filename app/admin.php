@@ -36,6 +36,56 @@ function admin_login(): string
     return admin_bare('Connexion', render('admin/login', compact('error', 'email', 'noUser')));
 }
 
+/* ============================ Mot de passe oublié ============================ */
+
+function admin_forgot(): string
+{
+    if (current_user()) redirect('/admin/compte/');
+    header('Referrer-Policy: same-origin');
+    start_session();
+    $sent = false;
+    $error = '';
+    if (request_method() === 'POST') {
+        csrf_check();
+        $tooFast = (int)post('t') > 0 && time() - (int)post('t') < 2;
+        if (post('site') !== '' || $tooFast) {
+            usleep(800000);
+            $sent = true; // robot : même réponse, rien n'est envoyé
+        } else {
+            $error = reset_request((string)post('email'));
+            $sent = $error === '';
+        }
+    }
+    return admin_bare('Mot de passe oublié', render('admin/forgot', ['sent' => $sent, 'error' => $error]));
+}
+
+function admin_reset(): string
+{
+    header('Referrer-Policy: same-origin');
+    start_session();
+    // Le jeton quitte l'adresse tout de suite (historique, journaux du serveur, partage d'écran)
+    if (isset($_GET['jeton'])) {
+        $_SESSION['reset_token'] = (string)$_GET['jeton'];
+        redirect('/admin/nouveau-mot-de-passe/');
+    }
+    $token = (string)($_SESSION['reset_token'] ?? '');
+    $valid = $token !== '' && reset_find($token) !== null;
+    $error = '';
+    if (request_method() === 'POST' && $valid) {
+        csrf_check();
+        $error = reset_apply($token, (string)post('password'), (string)post('confirm'));
+        if ($error === '') {
+            unset($_SESSION['reset_token']);
+            logout();
+            start_session();
+            flash('ok', 'Votre mot de passe a été modifié. Connectez-vous avec le nouveau.');
+            redirect('/admin/login/');
+        }
+        $valid = reset_find($token) !== null;
+    }
+    return admin_bare('Nouveau mot de passe', render('admin/reset', ['valid' => $valid, 'error' => $error]));
+}
+
 function admin_logout(): string
 {
     csrf_check();

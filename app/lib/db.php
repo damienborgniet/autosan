@@ -70,7 +70,7 @@ function db_install_if_needed(PDO $pdo): void
 function db_migrate(PDO $pdo): void
 {
     try {
-        $pdo->query('SELECT 1 FROM stats_salt LIMIT 1');
+        $pdo->query('SELECT 1 FROM password_resets LIMIT 1');
         return; // dernière migration déjà appliquée
     } catch (PDOException $e) {
         // à appliquer

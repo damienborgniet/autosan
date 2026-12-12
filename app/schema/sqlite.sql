@@ -113,3 +113,15 @@ CREATE TABLE IF NOT EXISTS stats_salt (
   day VARCHAR(10) PRIMARY KEY,
   salt VARCHAR(64) NOT NULL
 );
+
+-- Réinitialisation du mot de passe par e-mail
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
+  created_at VARCHAR(19) NOT NULL,
+  expires_at VARCHAR(19) NOT NULL,
+  used_at VARCHAR(19) NULL,
+  ip VARCHAR(16) NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id, created_at);
