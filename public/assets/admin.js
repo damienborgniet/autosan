@@ -298,6 +298,7 @@
     var list = $('[data-photo-list]', photos), form = photos.closest('form');
     var input = $('[data-upload-input]', photos), btn = $('[data-upload-btn]', photos), err = $('[data-upload-error]', photos);
     var submit = form && $('[data-submit]', form);
+    var btnLabel = btn.textContent;
     var refresh = function () {
       $('[data-photo-count]', photos).textContent = list.children.length;
       $$('[data-photo]', list).forEach(function (li, i) { $('img', li).alt = 'Photo ' + (i + 1); });
@@ -313,9 +314,10 @@
       err.hidden = true;
       if (submit) submit.disabled = true;
       uploadFiles(files, function (d, t) { btn.disabled = true; btn.textContent = 'Envoi des photos : ' + d + '/' + t + '…'; }).then(function (r) {
-        btn.disabled = false; btn.textContent = 'Ajouter des photos';
+        btn.disabled = false; btn.textContent = btnLabel;
         if (submit) submit.disabled = false;
         r.media.forEach(add);
+        if (r.media.length) form.dispatchEvent(new CustomEvent('autosan:photos-added', { detail: r.media }));
         if (r.errors.length) { err.textContent = r.errors.join('\n'); err.hidden = false; }
         refresh();
       });
@@ -361,6 +363,156 @@
     var hp = $('[data-hp]');
     var upd = function () { var v = parseInt(kw.value, 10); hp.textContent = v > 0 ? '= ' + Math.round(v * 1.35962) + ' ch' : ' '; };
     kw.addEventListener('input', upd); upd();
+  }
+
+  /* ---------------- Formulaire véhicule : chips, curseurs, reconnaissance ---------------- */
+  var cf = $('[data-car-form]');
+  if (cf) {
+    var changed = function () { cf.dispatchEvent(new Event('autosan:changed')); };
+    var models = {};
+    try { models = JSON.parse(cf.getAttribute('data-models') || '{}'); } catch (e) {}
+    var makeInput = $('[data-make-input]', cf), makeFree = $('[data-make-free]', cf);
+    var modelInput = $('[data-model-input]', cf), modelFree = $('[data-model-free]', cf);
+    var modelWrap = $('[data-model-wrap]', cf), modelChips = $('[data-model-chips]', cf);
+    var uid = 0;
+
+    // Modèles proposés pour la marque choisie (+ « Autre… » = saisie libre)
+    var renderModels = function () {
+      var list = models[makeInput.value] || [];
+      var cur = modelInput.value;
+      var known = list.indexOf(cur) >= 0;
+      var h = '';
+      list.forEach(function (m) {
+        var id = 'cf-model-' + (++uid);
+        h += '<input type="radio" class="cf-chip-input" name="model_pick" id="' + id + '" value="' + esc(m) + '"' + (m === cur ? ' checked' : '') + '><label class="cf-chip" for="' + id + '">' + esc(m) + '</label>';
+      });
+      h += '<input type="radio" class="cf-chip-input" name="model_pick" id="cf-model-other" value="__other"' + (!known && cur ? ' checked' : '') + '><label class="cf-chip cf-chip-other" for="cf-model-other">' + (list.length ? 'Autre…' : 'Saisir le modèle') + '</label>';
+      modelChips.innerHTML = h;
+      modelWrap.hidden = !makeInput.value;
+      modelFree.hidden = list.length > 0 && (known || !cur);
+      if (!list.length) { var o = $('#cf-model-other', modelChips); if (o) o.checked = true; }
+    };
+    var setMake = function (val) {
+      var radio = $$('input[name="make_pick"]', cf).filter(function (r) { return r.value === val; })[0];
+      if (radio) { radio.checked = true; makeFree.hidden = true; }
+      else { $('#cf-make-other', cf).checked = true; makeFree.hidden = false; }
+      if (makeInput.value !== val) { makeInput.value = val; modelInput.value = ''; }
+      renderModels(); changed();
+    };
+    var setModel = function (val) {
+      modelInput.value = val;
+      renderModels(); changed();
+    };
+    cf.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.name === 'make_pick') {
+        if (t.value === '__other') { makeFree.hidden = false; if (models[makeInput.value]) { makeInput.value = ''; modelInput.value = ''; } renderModels(); makeInput.focus(); }
+        else setMake(t.value);
+      } else if (t.name === 'model_pick') {
+        if (t.value === '__other') { modelFree.hidden = false; if ((models[makeInput.value] || []).indexOf(modelInput.value) >= 0) modelInput.value = ''; modelInput.focus(); }
+        else { modelFree.hidden = true; setModel(t.value); }
+      } else if (t.name === 'color_pick') {
+        $('[data-color-input]', cf).value = t.value; changed();
+      }
+    });
+    makeInput.addEventListener('input', function () { modelInput.value = modelInput.value; renderModels(); });
+    renderModels();
+
+    // Couleur saisie à la main : la pastille correspondante se coche (ou se décoche)
+    var colorInput = $('[data-color-input]', cf);
+    colorInput.addEventListener('input', function () {
+      var c = colorInput.value.trim().toLowerCase();
+      $$('input[name="color_pick"]', cf).forEach(function (r) { var v = r.value.toLowerCase(); r.checked = c === v || c.indexOf(v + ' ') === 0; });
+    });
+
+    // Curseurs ↔ champs (les deux restent modifiables, le champ fait foi)
+    var digits = function (s) { return String(s).replace(/[^\d]/g, ''); };
+    var thousands = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+    $$('[data-range]', cf).forEach(function (box) {
+      var slider = $('[data-range-slider]', box), field = $('[data-range-input]', box), fmt = box.getAttribute('data-format');
+      var toNum = function () {
+        if (fmt === 'decimal') { var f = parseFloat(field.value.replace(',', '.')); return isNaN(f) ? null : f; }
+        var d = digits(field.value); return d === '' ? null : parseInt(d, 10);
+      };
+      var paint = function () {
+        var n = toNum();
+        box.classList.toggle('is-empty', n === null);
+        if (n !== null) slider.value = Math.max(+slider.min, Math.min(+slider.max, n));
+        var pct = n === null ? 0 : (slider.value - slider.min) / (slider.max - slider.min) * 100;
+        slider.style.setProperty('--fill', pct + '%');
+      };
+      slider.addEventListener('input', function () {
+        var n = +slider.value;
+        field.value = fmt === 'decimal' ? n.toFixed(1).replace('.', ',') : (fmt === 'thousands' ? thousands(n) : String(n));
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      field.addEventListener('input', paint);
+      field.addEventListener('blur', function () {
+        if (fmt === 'thousands' && digits(field.value)) field.value = thousands(digits(field.value));
+      });
+      paint();
+    });
+
+    // 1re immatriculation : mois + année → champ caché AAAA-MM
+    var reg = $('[data-first-reg]', cf);
+    if (reg) {
+      var ry = $('[data-reg-year]', reg), rm = $('[data-reg-month]', reg), rv = $('[data-reg-value]', reg), age = $('[data-reg-age]', reg);
+      var syncReg = function (init) {
+        var y = digits(ry.value);
+        if (y.length === 4 && !rm.value) rm.value = '01';
+        rv.value = y.length === 4 && rm.value ? y + '-' + rm.value : '';
+        var a = new Date().getFullYear() - parseInt(y, 10);
+        age.textContent = y.length === 4 && a >= 0 ? (a === 0 ? 'Véhicule de l\'année' : a + ' an' + (a > 1 ? 's' : '')) : ' ';
+        if (init !== true) changed();
+      };
+      ry.addEventListener('input', syncReg); rm.addEventListener('change', syncReg); syncReg(true);
+    }
+
+    // Propriétaires : boutons − / +
+    $$('[data-stepper]', cf).forEach(function (st) {
+      var f = $('input', st);
+      st.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-step]'); if (!b) return;
+        var n = Math.max(0, Math.min(20, (parseInt(f.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10)));
+        f.value = n; changed();
+      });
+    });
+
+    // Validation douce avant envoi
+    cf.addEventListener('submit', function (e) {
+      var miss = !makeInput.value.trim() ? makeInput : (!modelInput.value.trim() ? modelInput : null);
+      if (!miss) return;
+      e.preventDefault();
+      if (miss === makeInput) { makeFree.hidden = false; $('#cf-make-other', cf).checked = true; }
+      else { modelWrap.hidden = false; modelFree.hidden = false; }
+      miss.setAttribute('aria-invalid', 'true');
+      miss.focus();
+      miss.closest('fieldset').scrollIntoView({ block: 'center' });
+    });
+
+    // Reconnaissance de la marque et du modèle sur la 1re photo ajoutée (si activée et champs vides)
+    var recognized = $('[data-recognized]', cf);
+    cf.addEventListener('autosan:photos-added', function (e) {
+      if (cf.getAttribute('data-recognize') !== '1' || makeInput.value.trim() || modelInput.value.trim()) return;
+      var m = e.detail[0];
+      var li = $$('[data-photo]', cf).filter(function (x) { return $('input', x).value === m.id; })[0];
+      if (!li) return;
+      li.insertAdjacentHTML('beforeend', '<span class="cf-detecting" role="status"><span class="cf-spinner" aria-hidden="true"></span>Détection marque &amp; modèle…</span>');
+      var tag = $('.cf-detecting', li);
+      api('/admin/api/vehicules/reconnaitre/', { media: m.id }).then(function (r) {
+        if (tag) tag.remove();
+        if (!r || !r.ok || !r.make) { recognized.hidden = false; recognized.className = 'cf-recognized is-miss'; recognized.textContent = 'Marque et modèle non reconnus sur la photo : choisissez-les ci-dessous.'; return; }
+        if (makeInput.value.trim() || modelInput.value.trim()) return; // déjà rempli entre-temps : on ne touche à rien
+        setMake(r.make);
+        if (r.model) {
+          setModel(r.model);
+          if ((models[r.make] || []).indexOf(r.model) < 0) modelFree.hidden = false;
+        }
+        recognized.hidden = false;
+        recognized.className = 'cf-recognized';
+        recognized.textContent = '✨ Détecté sur la photo : ' + r.make + (r.model ? ' ' + r.model : '') + (r.confidence < 0.6 ? ' (peu sûr, à vérifier)' : ' — à vérifier');
+      });
+    });
   }
 
   /* ---------------- Liste des véhicules ---------------- */

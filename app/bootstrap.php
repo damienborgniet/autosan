@@ -43,6 +43,7 @@ require APP_DIR . '/lib/mail.php';
 require APP_DIR . '/lib/share.php';
 require APP_DIR . '/lib/stats.php';
 require APP_DIR . '/lib/autoscout.php';
+require APP_DIR . '/lib/recognize.php';
 
 set_exception_handler(function (Throwable $e) {
     error_log((string)$e);

@@ -199,7 +199,7 @@ function admin_car_save(): string
         'previous_owners' => $int('previous_owners', 50), 'body_type' => $oneOf('body_type', BODY_TYPES),
         'color' => clean_text(post('color'), 60), 'doors' => $int('doors', 10), 'seats' => $int('seats', 60),
         'description' => clean_rich_text((string)post('description')),
-        'equipment' => implode("\n", array_filter(array_map('trim', explode("\n", clean_text(post('equipment'), 10000))))),
+        'equipment' => car_equipment_from_post(),
         'status' => $oneOf('status', array_keys(CAR_STATUSES), 'draft'),
         'featured' => post('featured') ? 1 : 0,
         'updated_at' => now(),
@@ -253,6 +253,28 @@ function api_autoscout_import(): string
     } catch (Throwable $e) {
         json_response(['ok' => false, 'message' => $e->getMessage()]);
     }
+}
+
+/** Équipements cochés + équipements saisis librement (un par ligne), sans doublon. */
+function car_equipment_from_post(): string
+{
+    $lines = [];
+    foreach ((array)post('equipment_pick', []) as $e) if (in_array($e, CAR_EQUIPMENT_COMMON, true)) $lines[mb_strtolower($e)] = $e;
+    foreach (explode("\n", clean_text(post('equipment'), 10000)) as $e) {
+        $e = trim($e);
+        if ($e !== '' && !isset($lines[mb_strtolower($e)])) $lines[mb_strtolower($e)] = $e;
+    }
+    return implode("\n", $lines);
+}
+
+/** Reconnaissance marque / modèle d'une photo déjà envoyée (facultatif, voir lib/recognize.php). */
+function api_car_recognize(): string
+{
+    require_admin();
+    csrf_check();
+    @set_time_limit(40);
+    $r = recognize_car((string)post('media'));
+    json_response($r ? ['ok' => true] + $r : ['ok' => false]);
 }
 
 function api_car_status(): string

@@ -333,3 +333,124 @@ html, body { margin: 0; }
 .st-notes ol { margin: 0 0 10px; padding-left: 20px; }
 .st-notes li { margin-bottom: 6px; }
 .adm .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ============================ Formulaire véhicule (cf) ============================ */
+.cf { gap: 18px; }
+.cf-step { border: 1px solid var(--a-border); border-radius: 14px; background: var(--a-panel); padding: 20px 22px 22px; margin: 0; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cf-step > legend { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; padding: 0 6px; margin-left: -6px; }
+.cf-step-n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--a-red); color: #fff; font-size: 14px; font-weight: 700; }
+.cf-count { color: var(--a-muted); font-weight: 400; }
+.cf-sub { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.cf-sub > legend, .cf-label { font-size: 13px; font-weight: 600; color: var(--a-text); padding: 0; margin-bottom: 8px; }
+.cf-small { font-size: 12px; }
+.cf-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 28px; }
+.cf-grid-3 { display: grid; grid-template-columns: auto auto 1fr; gap: 18px 28px; align-items: start; }
+
+/* Dépôt de photos */
+.cf-dropzone { flex-direction: column; justify-content: center; text-align: center; gap: 8px; padding: 30px 20px; border-radius: 14px; margin: 0; background: linear-gradient(180deg, #fff, #f7f8fa); transition: background .15s, border-color .15s, transform .15s; }
+.cf-dropzone.over { border-color: var(--a-red); background: #fff4f5; transform: scale(1.01); }
+.cf-drop-icon { font-size: 34px; line-height: 1; }
+.cf-dropzone strong { font-size: 16px; }
+
+/* Chips (boutons radio) */
+.cf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-chip-input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.cf-chip {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 7px 14px;
+  border: 1.5px solid #cfd3da; border-radius: 999px; background: #fff; cursor: pointer; user-select: none;
+  font-size: 14px; color: var(--a-text); transition: border-color .12s, background .12s, color .12s, transform .12s, box-shadow .12s;
+}
+.cf-chip:hover { border-color: #9aa0a8; transform: translateY(-1px); }
+.cf-chip-input:checked + .cf-chip { background: var(--a-red); border-color: var(--a-red); color: #fff; box-shadow: 0 3px 10px rgba(235, 34, 58, .25); }
+.cf-chip-input:focus-visible + .cf-chip, .cf-chip-input:focus-visible + .cf-swatch, .cf-chip-input:focus-visible + .cf-status-card { outline: 2px solid var(--a-dark); outline-offset: 2px; }
+.cf-chip-other { border-style: dashed; }
+.cf-chip-icon { font-size: 16px; line-height: 1; }
+.cf-chips-big .cf-chip { min-height: 44px; padding: 9px 16px; border-radius: 12px; }
+.cf-chips-makes { max-height: 196px; overflow-y: auto; padding: 2px; }
+.cf-free { display: flex; flex-direction: column; gap: 6px; max-width: 420px; }
+.cf-free span { font-size: 12px; color: var(--a-muted); }
+.cf-free input { font: inherit; padding: 9px 12px; border: 1px solid #8a8f98; border-radius: 8px; }
+.cf-free input[aria-invalid="true"] { border-color: var(--a-err); box-shadow: 0 0 0 3px rgba(214, 48, 49, .15); }
+.cf-recognized { margin: 0; padding: 10px 14px; border-radius: 10px; background: #eefaf2; color: #1d6b3a; font-weight: 600; font-size: 14px; }
+.cf-recognized.is-miss { background: #f4f5f7; color: var(--a-muted); font-weight: 400; }
+
+/* Curseurs + champs éditables */
+.cf-range { display: flex; flex-direction: column; gap: 6px; }
+.cf-range > label { font-size: 13px; font-weight: 600; }
+.cf-range-row { display: flex; align-items: center; gap: 16px; }
+.cf-range input[type="range"] {
+  flex: 1; min-width: 120px; height: 28px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.cf-range input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--a-red) var(--fill, 0%), #e3e5e9 var(--fill, 0%)); }
+.cf-range input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: #e3e5e9; }
+.cf-range input[type="range"]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--a-red); }
+.cf-range input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: #fff; border: 3px solid var(--a-red); box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: transform .1s; }
+.cf-range input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--a-red); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.cf-range input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.cf-range input[type="range"]:focus-visible { outline: 2px solid var(--a-dark); outline-offset: 4px; border-radius: 6px; }
+.cf-range.is-empty input[type="range"]::-webkit-slider-thumb { border-color: #9aa0a8; }
+.cf-range.is-empty input[type="range"]::-moz-range-thumb { border-color: #9aa0a8; }
+.cf-num { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #8a8f98; border-radius: 10px; padding: 0 12px 0 4px; background: #fff; }
+.cf-num:focus-within { border-color: var(--a-dark); box-shadow: 0 0 0 3px rgba(19, 21, 29, .1); }
+.cf-num input, .cf-num select { border: 0 !important; outline: 0; font: inherit; font-size: 17px; font-weight: 600; width: 118px; padding: 8px; text-align: right; background: transparent; font-variant-numeric: tabular-nums; box-shadow: none !important; }
+.cf-num > span { color: var(--a-muted); font-size: 14px; }
+.cf-reg select { width: auto; text-align: left; font-size: 15px; font-weight: 500; }
+.cf-reg input { width: 72px; }
+
+/* Propriétaires : − / + */
+.cf-stepper { display: inline-flex; align-items: center; border: 1px solid #8a8f98; border-radius: 10px; overflow: hidden; background: #fff; width: max-content; }
+.cf-stepper button { width: 42px; height: 42px; border: 0; background: #f1f2f4; font-size: 20px; cursor: pointer; }
+.cf-stepper button:hover { background: #e3e5e9; }
+.cf-stepper input { width: 52px; border: 0; text-align: center; font: inherit; font-size: 17px; font-weight: 600; }
+
+/* Couleurs */
+.cf-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-swatch { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 1.5px solid #cfd3da; border-radius: 999px; cursor: pointer; font-size: 14px; background: #fff; transition: border-color .12s, transform .12s; }
+.cf-swatch span { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+.cf-swatch:hover { transform: translateY(-1px); }
+.cf-chip-input:checked + .cf-swatch { border-color: var(--a-red); box-shadow: 0 0 0 2px var(--a-red); font-weight: 600; }
+
+/* Équipements */
+.cf-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.cf-check { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1.5px solid #e3e5e9; border-radius: 10px; cursor: pointer; font-size: 14px; background: #fff; transition: border-color .12s, background .12s; }
+.cf-check input { width: 18px; height: 18px; accent-color: var(--a-red); margin: 0; flex: none; }
+.cf-check:has(input:checked) { border-color: var(--a-red); background: #fff5f6; font-weight: 600; }
+.cf-check:has(input:focus-visible) { outline: 2px solid var(--a-dark); outline-offset: 2px; }
+
+/* Statut & à la une */
+.cf-status { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.cf-status-card { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1.5px solid #cfd3da; border-radius: 12px; cursor: pointer; background: #fff; transition: border-color .12s, box-shadow .12s; }
+.cf-status-card small { color: var(--a-muted); font-size: 12px; }
+.cf-chip-input:checked + .cf-status-card { border-color: var(--a-dark); box-shadow: 0 0 0 2px var(--a-dark); }
+.cf-chip-input:checked + .cf-status-card.st-published { border-color: var(--a-ok); box-shadow: 0 0 0 2px var(--a-ok); }
+.cf-chip-input:checked + .cf-status-card.st-disabled { border-style: dashed; background: repeating-linear-gradient(-45deg, #f6f7f8 0 8px, #eef0f2 8px 16px); }
+.cf-switch { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; width: max-content; }
+.cf-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cf-switch-ui { width: 44px; height: 26px; border-radius: 13px; background: #cfd3da; position: relative; transition: background .15s; flex: none; }
+.cf-switch-ui::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+.cf-switch input:checked + .cf-switch-ui { background: #b7791f; }
+.cf-switch input:checked + .cf-switch-ui::after { transform: translateX(18px); }
+.cf-switch input:focus-visible + .cf-switch-ui { outline: 2px solid var(--a-dark); outline-offset: 2px; }
+
+/* Reconnaissance en cours sur une photo */
+.cf-detecting {
+  position: absolute; right: 12px; bottom: 48px; display: inline-flex; align-items: center; gap: 7px; max-width: calc(100% - 24px);
+  padding: 5px 9px; border-radius: 6px; background: rgba(19, 21, 29, .82); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.25;
+}
+.cf-spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: cf-spin .8s linear infinite; flex: none; }
+@keyframes cf-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-chip, .cf-swatch, .cf-dropzone { transition: none; }
+  .cf-chip:hover, .cf-swatch:hover { transform: none; }
+  .cf-spinner { animation-duration: 2.4s; }
+}
+@media (max-width: 900px) {
+  .cf-status { grid-template-columns: 1fr 1fr; }
+  .cf-grid-2, .cf-grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .cf-step { padding: 16px 14px 18px; }
+  .cf-range-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .cf-num { align-self: flex-start; }
+}
