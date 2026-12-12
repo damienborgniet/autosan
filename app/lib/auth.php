@@ -156,7 +156,7 @@ function create_user(string $email, string $name, string $password, string $role
 
 /* ---------------- Invitations (lien à usage unique pour créer son propre compte) ---------------- */
 
-const INVITATION_DAYS = 7;
+const INVITATION_DAYS = 30;
 
 /** Crée une invitation et renvoie le jeton en clair (seule son empreinte est stockée). */
 function create_invitation(string $role, string $email, string $name, int $by): string
@@ -176,7 +176,7 @@ function create_invitation(string $role, string $email, string $name, int $by): 
  * « invitations », ce qui la rend à usage unique comme les autres.
  */
 const PRESET_INVITATIONS = [
-    ['hash' => 'e9dd972d3170791002a38afc036e4eaa85f74ea8421084f493e650507f15d17f', 'email' => 'autosan@skynet.be', 'role' => 'editor', 'name' => '', 'expires_at' => '2026-12-19 20:22:06'],
+    ['hash' => 'e9dd972d3170791002a38afc036e4eaa85f74ea8421084f493e650507f15d17f', 'email' => 'autosan@skynet.be', 'role' => 'editor', 'name' => '', 'expires_at' => '2027-01-11 20:21:51'],
 ];
 
 /** Invitation valide (non utilisée, non expirée) pour ce jeton, sinon null. */

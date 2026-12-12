@@ -107,7 +107,7 @@ Véhicules → « Importer depuis AutoScout24 » : liste les annonces de la page
 - **Administrateur** : tout.
 - **Rédacteur** : véhicules (et partage), pages & textes, images, demandes, statistiques, coordonnées & réglages, son propre mot de passe. Pas d'accès aux comptes ni à « Sauvegarde & base ».
 
-Pour ajouter quelqu'un : Admin → *Comptes* → *Inviter un utilisateur*. Le lien généré (`/admin/installation/?invitation=…`) est valable 7 jours, ne fonctionne qu'une fois et n'est affiché qu'une fois (seule son empreinte est stockée). La personne y choisit elle-même son mot de passe. `setup_token` ne sert plus qu'à créer le tout premier compte.
+Pour ajouter quelqu'un : Admin → *Comptes* → *Inviter un utilisateur*. Le lien généré (`/admin/installation/?invitation=…`) est valable 30 jours, ne fonctionne qu'une fois et n'est affiché qu'une fois (seule son empreinte est stockée). La personne y choisit elle-même son mot de passe. `setup_token` ne sert plus qu'à créer le tout premier compte.
 
 ### Statistiques et vie privée (RGPD / ePrivacy, Belgique)
 
