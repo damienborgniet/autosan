@@ -6,6 +6,9 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   session_version INTEGER NOT NULL DEFAULT 1,
   role VARCHAR(20) NOT NULL DEFAULT 'admin',
+  totp_secret VARCHAR(64) NULL,
+  totp_last_step INTEGER NULL,
+  backup_codes TEXT NULL,
   created_at VARCHAR(19) NOT NULL,
   last_login_at VARCHAR(19) NULL
 );
@@ -125,3 +128,15 @@ CREATE TABLE IF NOT EXISTS password_resets (
   ip VARCHAR(16) NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id, created_at);
+
+-- Double authentification : appareils de confiance (30 jours)
+CREATE TABLE IF NOT EXISTS trusted_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
+  label VARCHAR(60) NOT NULL DEFAULT '',
+  created_at VARCHAR(19) NOT NULL,
+  expires_at VARCHAR(19) NOT NULL,
+  last_used_at VARCHAR(19) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_trusted_devices_user ON trusted_devices(user_id);

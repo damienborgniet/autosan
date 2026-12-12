@@ -70,7 +70,7 @@ function db_install_if_needed(PDO $pdo): void
 function db_migrate(PDO $pdo): void
 {
     try {
-        $pdo->query('SELECT 1 FROM password_resets LIMIT 1');
+        $pdo->query('SELECT 1 FROM trusted_devices LIMIT 1');
         return; // dernière migration déjà appliquée
     } catch (PDOException $e) {
         // à appliquer
@@ -80,6 +80,14 @@ function db_migrate(PDO $pdo): void
     } catch (PDOException $e) {
         // Comptes existants : administrateurs
         $pdo->exec("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'admin'");
+    }
+    try {
+        $pdo->query('SELECT totp_secret FROM users LIMIT 1');
+    } catch (PDOException $e) {
+        // Double authentification (facultative, désactivée par défaut)
+        $pdo->exec('ALTER TABLE users ADD COLUMN totp_secret VARCHAR(64) NULL');
+        $pdo->exec('ALTER TABLE users ADD COLUMN totp_last_step INTEGER NULL');
+        $pdo->exec('ALTER TABLE users ADD COLUMN backup_codes TEXT NULL');
     }
     // Les CREATE TABLE IF NOT EXISTS du schéma ajoutent les nouvelles tables sans toucher aux autres
     db_run_sql_file($pdo, APP_DIR . '/schema/' . db_driver($pdo) . '.sql');

@@ -101,6 +101,7 @@ function reset_apply(string $token, string $password, string $confirm): string
     });
     if (!$ok) return 'Ce lien a déjà été utilisé. Faites une nouvelle demande.';
     db_exec('DELETE FROM login_attempts WHERE rl_key IN (?, ?)', ['login-email:' . $r['email'], 'reset-try:' . $ip]);
+    trusted_devices_forget((int)$r['user_id']); // nouveau mot de passe : les appareils devront refaire la 2FA
 
     send_mail($r['email'], 'Votre mot de passe a été modifié – Autosan',
         "Bonjour" . ($r['name'] ? ' ' . $r['name'] : '') . ",\n\n"

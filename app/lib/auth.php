@@ -16,7 +16,7 @@ function record_attempt(string $key): void
     db_exec('INSERT INTO login_attempts (rl_key, at) VALUES (?, ?)', [$key, time()]);
 }
 
-/** @return true|string  true si connecté, sinon message d'erreur */
+/** @return true|string  true si connecté, '2fa' si un code est demandé, sinon message d'erreur */
 function attempt_login(string $email, string $password)
 {
     $email = mb_strtolower(trim($email));
@@ -24,7 +24,7 @@ function attempt_login(string $email, string $password)
     foreach ($keys as $k) {
         if (rate_limited($k)) return 'Trop de tentatives. Réessayez dans 15 minutes.';
     }
-    $user = db_one('SELECT id, password_hash, session_version FROM users WHERE email = ?', [$email]);
+    $user = db_one('SELECT id, password_hash, session_version, totp_secret FROM users WHERE email = ?', [$email]);
     // Vérification exécutée même si le compte n'existe pas (temps de réponse constant)
     $hash = $user['password_hash'] ?? password_hash('autosan-dummy-password', PASSWORD_DEFAULT);
     $ok = password_verify($password, $hash);
@@ -35,15 +35,16 @@ function attempt_login(string $email, string $password)
     if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
         db_exec('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $user['id']]);
     }
-    db_exec('UPDATE users SET last_login_at = ? WHERE id = ?', [now(), $user['id']]);
     db_exec('DELETE FROM login_attempts WHERE rl_key IN (?, ?)', $keys);
 
-    start_session();
-    session_regenerate_id(true);
-    $_SESSION['uid'] = (int)$user['id'];
-    $_SESSION['ver'] = (int)$user['session_version'];
-    $_SESSION['last'] = time();
-    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    // 2FA activée et appareil pas encore reconnu : on demande le code avant d'ouvrir la session
+    if (!empty($user['totp_secret']) && !trusted_device_valid((int)$user['id'])) {
+        start_session();
+        session_regenerate_id(true);
+        $_SESSION = ['pending_2fa' => ['uid' => (int)$user['id'], 'ver' => (int)$user['session_version'], 'at' => time(), 'tries' => 0], 'csrf' => bin2hex(random_bytes(32))];
+        return '2fa';
+    }
+    login_complete((int)$user['id'], (int)$user['session_version']);
     return true;
 }
 
