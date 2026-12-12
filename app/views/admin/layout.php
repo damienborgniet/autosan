@@ -54,5 +54,6 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
   </div>
 </div>
 <script src="<?= e($asset('admin.js')) ?>" defer></script>
+<script src="<?= e($asset('password-rules.js')) ?>" defer></script>
 </body>
 </html>

@@ -108,11 +108,43 @@ function require_full_admin(): array
     return $u;
 }
 
+/**
+ * Politique de mot de passe : 12 caractères minimum, au moins une minuscule, une majuscule,
+ * un chiffre et un symbole ; pas de suite triviale ni de mot de passe courant.
+ * (S'applique aux nouveaux mots de passe ; les mots de passe existants restent valables.)
+ */
+const PASSWORD_RULES = [
+    'len' => '12 caractères minimum',
+    'lower' => 'une minuscule',
+    'upper' => 'une majuscule',
+    'digit' => 'un chiffre',
+    'symbol' => 'un symbole (ex. ! ? @ # - _ *)',
+];
+
 function password_problem(string $pw): ?string
 {
-    if (mb_strlen($pw) < 12) return 'Le mot de passe doit contenir au moins 12 caractères.';
-    if (!preg_match('/[a-z]/i', $pw) || !preg_match('/\d/', $pw)) return 'Le mot de passe doit contenir des lettres et des chiffres.';
+    if (strlen($pw) > 72) return 'Le mot de passe est trop long (72 octets maximum).'; // limite de bcrypt
+    $missing = [];
+    if (mb_strlen($pw) < 12) $missing[] = PASSWORD_RULES['len'];
+    if (!preg_match('/\p{Ll}/u', $pw)) $missing[] = PASSWORD_RULES['lower'];
+    if (!preg_match('/\p{Lu}/u', $pw)) $missing[] = PASSWORD_RULES['upper'];
+    if (!preg_match('/\d/', $pw)) $missing[] = PASSWORD_RULES['digit'];
+    if (!preg_match('/[^\p{L}\d]/u', $pw)) $missing[] = PASSWORD_RULES['symbol'];
+    if ($missing) return 'Mot de passe trop faible. Il manque : ' . implode(', ', $missing) . '.';
+    if (preg_match('/(.)\1{3,}/u', $pw)) return 'Le mot de passe ne doit pas répéter 4 fois de suite le même caractère.';
+    $flat = mb_strtolower(preg_replace('/[^\p{L}\d]/u', '', $pw));
+    foreach (['autosan', 'password', 'motdepasse', 'azerty', 'qwerty', '123456', 'abcdef', 'admin', 'bruxelles', 'belgique'] as $bad) {
+        if (str_contains($flat, $bad)) return "Le mot de passe ne doit pas contenir un mot ou une suite trop courante (« $bad »).";
+    }
     return null;
+}
+
+/** Liste des règles affichée sous les champs « nouveau mot de passe » (cochée en direct par password-rules.js). */
+function password_rules_html(): string
+{
+    $h = '<ul class="pw-rules" data-pw-rules aria-label="Règles du mot de passe">';
+    foreach (PASSWORD_RULES as $k => $l) $h .= '<li data-rule="' . $k . '">' . e($l) . '</li>';
+    return $h . '</ul>';
 }
 
 function create_user(string $email, string $name, string $password, string $role = 'admin'): void

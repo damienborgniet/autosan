@@ -7,7 +7,7 @@
   <form method="post" class="adm-form" action="/admin/nouveau-mot-de-passe/">
     <?= csrf_field() ?>
     <?php if ($error): ?><p class="adm-flash err" role="alert"><?= e($error) ?></p><?php endif ?>
-    <label class="adm-field"><span>Nouveau mot de passe</span><input type="password" name="password" minlength="12" required autocomplete="new-password" autofocus><small>12 caractères minimum, lettres et chiffres.</small></label>
+    <label class="adm-field"><span>Nouveau mot de passe</span><input type="password" name="password" minlength="12" required autocomplete="new-password" autofocus data-pw><?= password_rules_html() ?></label>
     <label class="adm-field"><span>Confirmer</span><input type="password" name="confirm" minlength="12" required autocomplete="new-password"></label>
     <button class="adm-btn primary wide">Enregistrer le mot de passe</button>
     <p class="adm-muted" style="margin:0">Toutes les sessions ouvertes sur ce compte seront déconnectées.</p>

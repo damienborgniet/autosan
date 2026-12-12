@@ -16,7 +16,7 @@
     <form method="post" class="adm-form">
       <?= csrf_field() ?><input type="hidden" name="action" value="password">
       <label class="adm-field"><span>Mot de passe actuel</span><input type="password" name="current" autocomplete="current-password" required></label>
-      <label class="adm-field"><span>Nouveau mot de passe</span><input type="password" name="next" autocomplete="new-password" minlength="12" required><small>12 caractères minimum, lettres et chiffres.</small></label>
+      <label class="adm-field"><span>Nouveau mot de passe</span><input type="password" name="next" autocomplete="new-password" minlength="12" required data-pw><?= password_rules_html() ?></label>
       <label class="adm-field"><span>Confirmer</span><input type="password" name="confirm" autocomplete="new-password" minlength="12" required></label>
       <button class="adm-btn primary">Modifier</button>
       <p class="adm-muted" style="margin:0">Toutes vos sessions seront déconnectées.</p>

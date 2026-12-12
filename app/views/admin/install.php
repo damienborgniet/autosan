@@ -19,7 +19,7 @@
   <?php endif ?>
   <label class="adm-field"><span>Nom</span><input name="name" value="<?= e($v['name']) ?>" autocomplete="name"></label>
   <label class="adm-field"><span>E-mail</span><input type="email" name="email" value="<?= e($v['email']) ?>" required autocomplete="username"></label>
-  <label class="adm-field"><span>Mot de passe</span><input type="password" name="password" minlength="12" required autocomplete="new-password"><small>12 caractères minimum, lettres et chiffres.</small></label>
+  <label class="adm-field"><span>Mot de passe</span><input type="password" name="password" minlength="12" required autocomplete="new-password" data-pw><?= password_rules_html() ?></label>
   <label class="adm-field"><span>Confirmer le mot de passe</span><input type="password" name="confirm" minlength="12" required autocomplete="new-password"></label>
   <button class="adm-btn primary wide">Créer mon compte</button>
 </form>
