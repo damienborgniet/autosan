@@ -30,10 +30,85 @@ function admin_login(): string
         $email = clean_text(post('email'), 200);
         $r = attempt_login($email, (string)post('password'));
         if ($r === true) redirect('/admin/');
+        if ($r === '2fa') redirect('/admin/verification/');
         $error = $r;
     }
     $noUser = !(int)db_val('SELECT COUNT(*) FROM users');
     return admin_bare('Connexion', render('admin/login', compact('error', 'email', 'noUser')));
+}
+
+/* ============================ Double authentification : saisie du code ============================ */
+
+function admin_2fa(): string
+{
+    if (current_user()) redirect('/admin/');
+    start_session();
+    if (empty($_SESSION['pending_2fa'])) redirect('/admin/login/');
+    $error = '';
+    if (request_method() === 'POST') {
+        csrf_check();
+        $r = twofa_verify_pending((string)post('code'), (bool)post('trust'));
+        if ($r === '') {
+            $left = $_SESSION['flash_backup_left'] ?? null;
+            unset($_SESSION['flash_backup_left']);
+            if ($left !== null) flash($left <= 2 ? 'err' : 'ok', "Code de secours utilisé. Il vous en reste $left." . ($left <= 2 ? ' Générez-en de nouveaux dans « Mon compte ».' : ''));
+            redirect('/admin/');
+        }
+        if ($r === 'expired') { flash('err', 'Session expirée. Reconnectez-vous.'); redirect('/admin/login/'); }
+        $error = $r;
+        if (empty($_SESSION['pending_2fa'])) { flash('err', $r); redirect('/admin/login/'); }
+    }
+    return admin_bare('Vérification', render('admin/twofa', ['error' => $error]));
+}
+
+/* ============================ Mot de passe oublié ============================ */
+
+function admin_forgot(): string
+{
+    if (current_user()) redirect('/admin/compte/');
+    header('Referrer-Policy: same-origin');
+    start_session();
+    $sent = false;
+    $error = '';
+    if (request_method() === 'POST') {
+        csrf_check();
+        $tooFast = (int)post('t') > 0 && time() - (int)post('t') < 2;
+        if (post('site') !== '' || $tooFast) {
+            usleep(800000);
+            $sent = true; // robot : même réponse, rien n'est envoyé
+        } else {
+            $error = reset_request((string)post('email'));
+            $sent = $error === '';
+        }
+    }
+    return admin_bare('Mot de passe oublié', render('admin/forgot', ['sent' => $sent, 'error' => $error]));
+}
+
+function admin_reset(): string
+{
+    header('Referrer-Policy: same-origin');
+    start_session();
+    // Le jeton quitte l'adresse tout de suite (historique, journaux du serveur, partage d'écran)
+    if (isset($_GET['jeton'])) {
+        $_SESSION['reset_token'] = (string)$_GET['jeton'];
+        redirect('/admin/nouveau-mot-de-passe/');
+    }
+    $token = (string)($_SESSION['reset_token'] ?? '');
+    $valid = $token !== '' && reset_find($token) !== null;
+    $error = '';
+    if (request_method() === 'POST' && $valid) {
+        csrf_check();
+        $error = reset_apply($token, (string)post('password'), (string)post('confirm'));
+        if ($error === '') {
+            unset($_SESSION['reset_token']);
+            logout();
+            start_session();
+            flash('ok', 'Votre mot de passe a été modifié. Connectez-vous avec le nouveau.');
+            redirect('/admin/login/');
+        }
+        $valid = reset_find($token) !== null;
+    }
+    return admin_bare('Nouveau mot de passe', render('admin/reset', ['valid' => $valid, 'error' => $error]));
 }
 
 function admin_logout(): string
@@ -453,13 +528,63 @@ function admin_account(): string
             elseif ($p = password_problem($next)) flash('err', $p);
             else {
                 db_exec('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?', [password_hash($next, PASSWORD_DEFAULT), $u['id']]);
+                trusted_devices_forget($u['id']);
                 logout();
                 start_session();
                 flash('ok', 'Mot de passe modifié. Reconnectez-vous avec le nouveau.');
                 redirect('/admin/login/');
             }
+        } elseif ($act === '2fa_start') {
+            $_SESSION['totp_setup'] = totp_new_secret();
+            redirect('/admin/compte/#deux-facteurs');
+        } elseif ($act === '2fa_confirm') {
+            $secret = (string)($_SESSION['totp_setup'] ?? '');
+            $step = $secret !== '' ? totp_match($secret, (string)post('code')) : null;
+            if ($step === null) {
+                flash('err', 'Code incorrect : vérifiez l\'heure de votre téléphone et saisissez le code affiché maintenant.');
+            } else {
+                [$codes, $hashes] = backup_codes_generate();
+                db_exec('UPDATE users SET totp_secret = ?, totp_last_step = ?, backup_codes = ? WHERE id = ?', [$secret, $step, $hashes, $u['id']]);
+                unset($_SESSION['totp_setup']);
+                trusted_devices_forget($u['id']);
+                trusted_device_remember($u['id']);
+                $_SESSION['backup_codes_show'] = $codes;
+                flash('ok', 'Double authentification activée. Notez vos codes de secours maintenant.');
+            }
+            redirect('/admin/compte/#deux-facteurs');
+        } elseif ($act === '2fa_cancel') {
+            unset($_SESSION['totp_setup']);
+            redirect('/admin/compte/#deux-facteurs');
+        } elseif ($act === '2fa_backup' || $act === '2fa_disable') {
+            $row = db_one('SELECT password_hash FROM users WHERE id = ?', [$u['id']]);
+            if (!password_verify((string)post('current'), $row['password_hash'])) {
+                flash('err', 'Mot de passe incorrect.');
+            } elseif ($act === '2fa_backup') {
+                [$codes, $hashes] = backup_codes_generate();
+                db_exec('UPDATE users SET backup_codes = ? WHERE id = ?', [$hashes, $u['id']]);
+                $_SESSION['backup_codes_show'] = $codes;
+                flash('ok', 'Nouveaux codes de secours générés : les anciens ne fonctionnent plus.');
+            } else {
+                db_exec('UPDATE users SET totp_secret = NULL, totp_last_step = NULL, backup_codes = NULL WHERE id = ?', [$u['id']]);
+                trusted_devices_forget($u['id']);
+                flash('ok', 'Double authentification désactivée.');
+            }
+            redirect('/admin/compte/#deux-facteurs');
+        } elseif ($act === 'devices_forget') {
+            trusted_devices_forget($u['id']);
+            setcookie(TRUSTED_COOKIE, '', ['expires' => time() - 3600, 'path' => '/admin/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Strict']);
+            flash('ok', 'Tous les appareils de confiance ont été oubliés : le code sera redemandé à la prochaine connexion.');
+            redirect('/admin/compte/#deux-facteurs');
         } elseif (!is_admin($u)) {
             flash('err', 'La gestion des comptes est réservée aux administrateurs.');
+        } elseif ($act === '2fa_reset') {
+            $id = (int)post('id');
+            if ($id === $u['id']) flash('err', 'Utilisez la section « Double authentification » pour votre propre compte.');
+            else {
+                db_exec('UPDATE users SET totp_secret = NULL, totp_last_step = NULL, backup_codes = NULL, session_version = session_version + 1 WHERE id = ?', [$id]);
+                trusted_devices_forget($id);
+                flash('ok', 'Double authentification réinitialisée pour ce compte : la personne pourra la réactiver depuis « Mon compte ».');
+            }
         } elseif ($act === 'invite') {
             $email = mb_strtolower(clean_text(post('email'), 190));
             $role = (string)post('role');
@@ -469,7 +594,15 @@ function admin_account(): string
                 $tok = create_invitation($role, $email, (string)post('name'), $u['id']);
                 $base = (is_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost');
                 // Le lien n'est affiché qu'une fois (seule son empreinte est conservée)
-                $_SESSION['new_invite'] = ['url' => $base . '/admin/installation/?invitation=' . $tok, 'role' => $role, 'email' => $email];
+                $url = $base . '/admin/installation/?invitation=' . $tok;
+                $_SESSION['new_invite'] = ['url' => $url, 'role' => $role, 'email' => $email, 'mailed' => false];
+                if ($email !== '' && post('send_mail')) {
+                    $name = clean_text(post('name'), 100);
+                    $_SESSION['new_invite']['mailed'] = send_mail($email, 'Votre accès à l\'administration du site Autosan',
+                        'Bonjour' . ($name ? " $name" : '') . ",\n\n" . ($u['name'] ?: $u['email']) . " vous invite à gérer le site autosan.be en tant que "
+                        . mb_strtolower(ROLES[$role] ?? 'Rédacteur') . ".\n\nPour créer votre compte et choisir votre mot de passe, ouvrez ce lien personnel "
+                        . "(valable " . INVITATION_DAYS . " jours, utilisable une seule fois) :\n$url\n\nSi vous ne vous attendiez pas à ce message, ignorez-le simplement.\n");
+                }
                 flash('ok', 'Invitation créée. Copiez le lien ci-dessous et envoyez-le : il est valable ' . INVITATION_DAYS . ' jours et ne fonctionne qu\'une fois.');
             }
         } elseif ($act === 'revoke') {
@@ -499,11 +632,20 @@ function admin_account(): string
         }
         redirect('/admin/compte/');
     }
-    $users = is_admin($u) ? db_all('SELECT id, email, name, role, last_login_at FROM users ORDER BY id') : [];
+    $users = is_admin($u) ? db_all('SELECT id, email, name, role, last_login_at, totp_secret IS NOT NULL AS has2fa FROM users ORDER BY id') : [];
+    $me2fa = db_one('SELECT totp_secret, backup_codes FROM users WHERE id = ?', [$u['id']]);
+    $twofa = [
+        'enabled' => !empty($me2fa['totp_secret']),
+        'backupLeft' => count(json_decode((string)($me2fa['backup_codes'] ?? ''), true) ?: []),
+        'setup' => empty($me2fa['totp_secret']) && !empty($_SESSION['totp_setup']) ? ['secret' => $_SESSION['totp_setup'], 'uri' => totp_uri($_SESSION['totp_setup'], $u['email'])] : null,
+        'codes' => $_SESSION['backup_codes_show'] ?? null,
+        'devices' => db_all('SELECT label, created_at, last_used_at, expires_at FROM trusted_devices WHERE user_id = ? AND expires_at > ? ORDER BY last_used_at DESC', [$u['id'], now()]),
+    ];
+    unset($_SESSION['backup_codes_show']);
     $invites = is_admin($u) ? db_all('SELECT id, role, email, name, created_at, expires_at FROM invitations WHERE used_at IS NULL AND expires_at > ? ORDER BY id DESC', [now()]) : [];
     $newInvite = $_SESSION['new_invite'] ?? null;
     unset($_SESSION['new_invite']);
-    return admin_layout(is_admin($u) ? 'Comptes' : 'Mon compte', render('admin/account', ['users' => $users, 'me' => $u, 'invites' => $invites, 'newInvite' => $newInvite]), $u);
+    return admin_layout(is_admin($u) ? 'Comptes' : 'Mon compte', render('admin/account', ['users' => $users, 'me' => $u, 'invites' => $invites, 'newInvite' => $newInvite, 'twofa' => $twofa]), $u);
 }
 
 /* ============================ Statistiques ============================ */

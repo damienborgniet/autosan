@@ -6,6 +6,9 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   session_version INT NOT NULL DEFAULT 1,
   role VARCHAR(20) NOT NULL DEFAULT 'admin',
+  totp_secret VARCHAR(64) NULL,
+  totp_last_step INTEGER NULL,
+  backup_codes TEXT NULL,
   created_at VARCHAR(19) NOT NULL,
   last_login_at VARCHAR(19) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -123,4 +126,28 @@ CREATE TABLE IF NOT EXISTS stats_hits (
 CREATE TABLE IF NOT EXISTS stats_salt (
   day VARCHAR(10) NOT NULL PRIMARY KEY,
   salt VARCHAR(64) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Réinitialisation du mot de passe par e-mail
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
+  created_at VARCHAR(19) NOT NULL,
+  expires_at VARCHAR(19) NOT NULL,
+  used_at VARCHAR(19) NULL,
+  ip VARCHAR(16) NOT NULL DEFAULT '',
+  INDEX idx_password_resets_user (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Double authentification : appareils de confiance (30 jours)
+CREATE TABLE IF NOT EXISTS trusted_devices (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
+  label VARCHAR(60) NOT NULL DEFAULT '',
+  created_at VARCHAR(19) NOT NULL,
+  expires_at VARCHAR(19) NOT NULL,
+  last_used_at VARCHAR(19) NOT NULL,
+  INDEX idx_trusted_devices_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

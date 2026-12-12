@@ -363,6 +363,22 @@
     kw.addEventListener('input', upd); upd();
   }
 
+  /* ---------------- Double authentification : QR code (généré ici, le secret ne sort pas du navigateur) ---------------- */
+  var qrBox = $('[data-qr]');
+  if (qrBox && window.qrcode) {
+    var qr = window.qrcode(0, 'M');
+    qr.addData(qrBox.getAttribute('data-qr'));
+    qr.make();
+    qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 3, scalable: true });
+  }
+  $$('[data-copy-text]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-copy-text'), label = b.textContent;
+      var ok = function () { b.textContent = '✓ Copié'; setTimeout(function () { b.textContent = label; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok); else { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); ok(); }
+    });
+  });
+
   /* ---------------- Liste des véhicules ---------------- */
   var cars = $('[data-cars]');
   if (cars) {

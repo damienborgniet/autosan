@@ -18,5 +18,6 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
     <?= $body ?>
   </div>
 </div>
+<script src="<?= e($asset('password-rules.js')) ?>" defer></script>
 </body>
 </html>
