@@ -169,11 +169,34 @@ function create_invitation(string $role, string $email, string $name, int $by): 
     return $token;
 }
 
+/**
+ * Invitations créées sans passer par l'admin (quand personne ne peut s'y connecter).
+ * Seule l'EMPREINTE SHA-256 du jeton figure ici : le dépôt étant public, le jeton lui-même
+ * n'est jamais écrit dans le code. Au premier usage, l'invitation est copiée dans la table
+ * « invitations », ce qui la rend à usage unique comme les autres.
+ */
+const PRESET_INVITATIONS = [
+    ['hash' => 'e9dd972d3170791002a38afc036e4eaa85f74ea8421084f493e650507f15d17f', 'email' => 'autosan@skynet.be', 'role' => 'editor', 'name' => '', 'expires_at' => '2026-12-19 20:22:06'],
+];
+
 /** Invitation valide (non utilisée, non expirée) pour ce jeton, sinon null. */
 function find_invitation(string $token): ?array
 {
     if (strlen($token) < 20 || strlen($token) > 100) return null;
-    $inv = db_one('SELECT * FROM invitations WHERE token_hash = ?', [hash('sha256', $token)]);
+    $h = hash('sha256', $token);
+    $inv = db_one('SELECT * FROM invitations WHERE token_hash = ?', [$h]);
+    if (!$inv) {
+        foreach (PRESET_INVITATIONS as $p) {
+            if (!hash_equals($p['hash'], $h) || $p['expires_at'] < gmdate('Y-m-d H:i:s')) continue;
+            try {
+                db_exec('INSERT INTO invitations (token_hash, role, email, name, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, NULL, ?, ?)',
+                    [$h, $p['role'], $p['email'], $p['name'], now(), $p['expires_at']]);
+            } catch (PDOException $e) {
+                // déjà copiée par une requête simultanée
+            }
+            $inv = db_one('SELECT * FROM invitations WHERE token_hash = ?', [$h]);
+        }
+    }
     if (!$inv || $inv['used_at'] || $inv['expires_at'] < gmdate('Y-m-d H:i:s')) return null;
     return $inv;
 }
