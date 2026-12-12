@@ -267,16 +267,6 @@ function car_equipment_from_post(): string
     return implode("\n", $lines);
 }
 
-/** Reconnaissance marque / modèle d'une photo déjà envoyée (facultatif, voir lib/recognize.php). */
-function api_car_recognize(): string
-{
-    require_admin();
-    csrf_check();
-    @set_time_limit(40);
-    $r = recognize_car((string)post('media'));
-    json_response($r ? ['ok' => true] + $r : ['ok' => false]);
-}
-
 function api_car_status(): string
 {
     require_admin();

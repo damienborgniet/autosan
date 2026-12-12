@@ -94,11 +94,9 @@ Le code n'utilise que du SQL commun aux deux moteurs. Les schémas sont dans `ap
 - **Comptes** : mot de passe, invitations, rôles, suppression des comptes.
 - **Sauvegarde & base** : export SQL, migration vers MySQL.
 
-### Formulaire d'annonce et reconnaissance de la voiture
+### Formulaire d'annonce
 
 Formulaire en 6 étapes, photos en premier : marques et modèles en un clic (+ « Autre… » en saisie libre), curseurs doublés de champs modifiables à la main (prix, km, année, puissance, consommation, CO₂), carburant / boîte / carrosserie / portes / places en boutons, pastilles de couleur, équipements courants à cocher.
-
-Reconnaissance de la marque et du modèle (facultative) : renseignez `anthropic_api_key` dans `config.php` (clé de l'API Claude, payante à l'usage, une fraction de centime par photo). Quand la première photo est ajoutée et que marque et modèle sont vides, un indicateur « Détection marque & modèle… » s'affiche sur la photo puis les champs se remplissent (à vérifier). Sans clé, rien ne s'affiche.
 
 ### Import AutoScout24
 

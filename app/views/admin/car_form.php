@@ -48,7 +48,7 @@ $chips = function (string $name, array $values, $current, array $opt = []) {
 </header>
 
 <form method="post" action="/admin/vehicules/enregistrer/" class="adm-form adm-car-form cf" data-dirty-watch data-car-form
-      data-recognize="<?= recognize_enabled() ? '1' : '0' ?>" data-models="<?= e(json_encode($makes, JSON_UNESCAPED_UNICODE)) ?>">
+      data-models="<?= e(json_encode($makes, JSON_UNESCAPED_UNICODE)) ?>">
   <?= csrf_field() ?>
   <input type="hidden" name="id" value="<?= e($car['id']) ?>">
 
@@ -60,7 +60,7 @@ $chips = function (string $name, array $values, $current, array $opt = []) {
       <strong>Glissez vos photos ici</strong>
       <span class="adm-muted">ou</span>
       <button type="button" class="adm-btn primary" data-upload-btn>Choisir des photos</button>
-      <span class="adm-muted cf-small">JPEG, PNG, WebP · 20 Mo max. par photo<?= recognize_enabled() ? ' · la marque et le modèle sont devinés depuis la 1re photo' : '' ?></span>
+      <span class="adm-muted cf-small">JPEG, PNG, WebP · 20 Mo max. par photo</span>
       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden data-upload-input>
     </div>
     <p class="adm-flash err" data-upload-error hidden style="white-space:pre-line"></p>
@@ -85,7 +85,6 @@ $chips = function (string $name, array $values, $current, array $opt = []) {
   <!-- 2. Marque & modèle -->
   <fieldset class="cf-step">
     <legend><span class="cf-step-n" aria-hidden="true">2</span>Marque &amp; modèle</legend>
-    <p class="cf-recognized" data-recognized role="status" hidden></p>
 
     <fieldset class="cf-sub">
       <legend>Marque *</legend>

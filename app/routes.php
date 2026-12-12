@@ -54,7 +54,6 @@ $routes = [
     ['GET', '#^/admin/statistiques/$#', 'admin_stats'],
     ['GET', '#^/admin/vehicules/autoscout/$#', 'admin_autoscout'],
     ['POST', '#^/admin/api/autoscout/import/$#', 'api_autoscout_import'],
-    ['POST', '#^/admin/api/vehicules/reconnaitre/$#', 'api_car_recognize'],
     // API JSON utilisée par l'interface d'administration
     ['GET', '#^/admin/api/media/$#', 'api_media_list'],
     ['POST', '#^/admin/api/upload/$#', 'api_upload'],

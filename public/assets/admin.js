@@ -317,7 +317,6 @@
         btn.disabled = false; btn.textContent = btnLabel;
         if (submit) submit.disabled = false;
         r.media.forEach(add);
-        if (r.media.length) form.dispatchEvent(new CustomEvent('autosan:photos-added', { detail: r.media }));
         if (r.errors.length) { err.textContent = r.errors.join('\n'); err.hidden = false; }
         refresh();
       });
@@ -365,7 +364,7 @@
     kw.addEventListener('input', upd); upd();
   }
 
-  /* ---------------- Formulaire véhicule : chips, curseurs, reconnaissance ---------------- */
+  /* ---------------- Formulaire véhicule : chips, curseurs ---------------- */
   var cf = $('[data-car-form]');
   if (cf) {
     var changed = function () { cf.dispatchEvent(new Event('autosan:changed')); };
@@ -490,29 +489,6 @@
       miss.closest('fieldset').scrollIntoView({ block: 'center' });
     });
 
-    // Reconnaissance de la marque et du modèle sur la 1re photo ajoutée (si activée et champs vides)
-    var recognized = $('[data-recognized]', cf);
-    cf.addEventListener('autosan:photos-added', function (e) {
-      if (cf.getAttribute('data-recognize') !== '1' || makeInput.value.trim() || modelInput.value.trim()) return;
-      var m = e.detail[0];
-      var li = $$('[data-photo]', cf).filter(function (x) { return $('input', x).value === m.id; })[0];
-      if (!li) return;
-      li.insertAdjacentHTML('beforeend', '<span class="cf-detecting" role="status"><span class="cf-spinner" aria-hidden="true"></span>Détection marque &amp; modèle…</span>');
-      var tag = $('.cf-detecting', li);
-      api('/admin/api/vehicules/reconnaitre/', { media: m.id }).then(function (r) {
-        if (tag) tag.remove();
-        if (!r || !r.ok || !r.make) { recognized.hidden = false; recognized.className = 'cf-recognized is-miss'; recognized.textContent = 'Marque et modèle non reconnus sur la photo : choisissez-les ci-dessous.'; return; }
-        if (makeInput.value.trim() || modelInput.value.trim()) return; // déjà rempli entre-temps : on ne touche à rien
-        setMake(r.make);
-        if (r.model) {
-          setModel(r.model);
-          if ((models[r.make] || []).indexOf(r.model) < 0) modelFree.hidden = false;
-        }
-        recognized.hidden = false;
-        recognized.className = 'cf-recognized';
-        recognized.textContent = '✨ Détecté sur la photo : ' + r.make + (r.model ? ' ' + r.model : '') + (r.confidence < 0.6 ? ' (peu sûr, à vérifier)' : ' — à vérifier');
-      });
-    });
   }
 
   /* ---------------- Liste des véhicules ---------------- */

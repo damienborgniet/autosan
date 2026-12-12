@@ -28,11 +28,6 @@ return [
     // Mettez une longue valeur aléatoire, ou laissez vide pour désactiver l'installation web.
     'setup_token' => '',
 
-    // Facultatif : clé API Claude (Anthropic, https://console.anthropic.com) pour reconnaître
-    // la marque et le modèle d'après la première photo dans le formulaire d'annonce.
-    // Payant à l'usage (une fraction de centime par photo). Vide = fonction désactivée.
-    'anthropic_api_key' => '',
-
     // E-mail d'expédition des notifications (doit appartenir au domaine du site sur OVH)
     'mail_from' => 'no-reply@autosan.be',
 
