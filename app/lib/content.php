@@ -142,6 +142,9 @@ function settings_fields(): array
         f('group', 'forms', 'Formulaires', ['fields' => [
             f('email', 'notificationEmail', 'Adresse qui reçoit les demandes de reprise'),
         ]]),
+        f('group', 'autoscout', 'AutoScout24', ['fields' => [
+            f('url', 'dealerUrl', 'Page AutoScout24 du garage (liste de ses annonces) — vide = ' . AUTOSCOUT_DEFAULT_URL),
+        ]]),
         f('group', 'cookies', 'Bandeau cookies', ['fields' => [
             f('textarea', 'text', 'Texte'),
             f('url', 'linkUrl', 'Lien « En savoir plus »'),
@@ -152,6 +155,13 @@ function settings_fields(): array
 const FUELS = ['Essence', 'Diesel', 'Hybride essence', 'Hybride diesel', 'Plug-in hybride', 'Electrique', 'GPL (LPG)', 'CNG', 'Autre'];
 const TRANSMISSIONS = ['Boîte manuelle', 'Boîte automatique', 'Semi-automatique'];
 const VEHICLE_TYPES = ['Occasion', 'Neuf', 'Démonstration', 'Véhicule de collection', 'Oldtimer'];
+/** Statuts d'une annonce. Seuls « published » et « sold » sont visibles sur le site public. */
+const CAR_STATUSES = [
+    'published' => 'En ligne',
+    'draft' => 'Brouillon',
+    'disabled' => 'Désactivée',
+    'sold' => 'Vendu',
+];
 const BODY_TYPES = ['', 'Berline', 'Break', 'Citadine', 'Coupé', 'Cabriolet', 'SUV / Tout-terrain', 'Monospace', 'Utilitaire', 'Autre'];
 
 /** Valide et nettoie une valeur selon la définition des champs. */

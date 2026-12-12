@@ -1,11 +1,14 @@
 <?php
 /** @var array $cars */
-$labels = ['published' => 'En ligne', 'draft' => 'Brouillon', 'sold' => 'Vendu'];
+$labels = CAR_STATUSES;
 $count = fn($st) => count(array_filter($cars, fn($c) => $c['status'] === $st));
 ?>
 <header class="adm-head">
   <h1>Véhicules</h1>
-  <a href="/admin/vehicules/nouveau/" class="adm-btn primary">+ Ajouter un véhicule</a>
+  <span class="adm-head-actions">
+    <a href="/admin/vehicules/autoscout/" class="adm-btn">↓ Importer depuis AutoScout24</a>
+    <a href="/admin/vehicules/nouveau/" class="adm-btn primary">+ Ajouter un véhicule</a>
+  </span>
 </header>
 <p class="adm-muted">L'ordre ci-dessous est celui de la page « Stock occasions ». Les 3 premiers (ou ceux marqués « À la une ») apparaissent sur l'accueil.</p>
 <div class="adm-filters" role="group" aria-label="Filtrer" data-car-filters>
@@ -23,6 +26,7 @@ $count = fn($st) => count(array_filter($cars, fn($c) => $c['status'] === $st));
       </div>
       <a href="/admin/vehicules/<?= e($c['id']) ?>/" class="adm-car-thumb"><?= $thumb ? '<img src="' . e(media_url($thumb, 'sm')) . '" alt="">' : '<span>Pas de photo</span>' ?></a>
       <div class="adm-car-info">
+        <?php if ($c['status'] === 'disabled'): ?><span class="adm-badge-disabled">Désactivée · à vérifier avant mise en ligne</span><?php endif ?>
         <a href="/admin/vehicules/<?= e($c['id']) ?>/" class="adm-car-title"><?= e(car_full_title($c)) ?></a>
         <div class="adm-muted">
           <?= e(format_price($c['price'])) ?> · <?= e($c['first_registration'] ?: '—') ?> · <?= $c['mileage'] !== null ? e(nf($c['mileage']) . ' km') : '—' ?> · <?= $n ?> photo<?= $n > 1 ? 's' : '' ?>
@@ -35,7 +39,7 @@ $count = fn($st) => count(array_filter($cars, fn($c) => $c['status'] === $st));
         </select>
         <a href="/admin/vehicules/<?= e($c['id']) ?>/" class="adm-btn small">Modifier</a>
         <a href="/admin/vehicules/<?= e($c['id']) ?>/partage/" class="adm-link" title="Préparer une publication Facebook">Partager</a>
-        <a href="/occasions/<?= e($c['slug']) ?>/" target="_blank" rel="noopener" class="adm-link"<?= $c['status'] === 'draft' ? ' hidden' : '' ?> data-car-view>Voir ↗</a>
+        <a href="/occasions/<?= e($c['slug']) ?>/" target="_blank" rel="noopener" class="adm-link"<?= in_array($c['status'], ['draft', 'disabled'], true) ? ' hidden' : '' ?> data-car-view>Voir ↗</a>
         <span data-confirm-wrap>
           <button type="button" class="adm-link danger" data-confirm>Supprimer</button>
           <span class="adm-confirm" hidden>Supprimer définitivement ?

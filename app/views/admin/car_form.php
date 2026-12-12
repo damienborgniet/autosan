@@ -10,7 +10,7 @@ $v = fn($k) => e($car[$k] ?? '');
     <a href="/admin/vehicules/" class="adm-back">← Véhicules</a>
     <h1><?= $isNew ? 'Nouveau véhicule' : e(car_full_title($car)) ?></h1>
   </div>
-  <?php if (!$isNew && $car['status'] !== 'draft'): ?><a href="/occasions/<?= e($car['slug']) ?>/" target="_blank" rel="noopener" class="adm-btn">Voir la fiche ↗</a><?php endif ?>
+  <?php if (!$isNew && in_array($car['status'], ['published', 'sold'], true)): ?><a href="/occasions/<?= e($car['slug']) ?>/" target="_blank" rel="noopener" class="adm-btn">Voir la fiche ↗</a><?php endif ?>
   <?php if (!$isNew): ?><a href="/admin/vehicules/<?= e($car['id']) ?>/partage/" class="adm-btn">Partager sur Facebook</a><?php endif ?>
 </header>
 
@@ -25,6 +25,7 @@ $v = fn($k) => e($car[$k] ?? '');
         <select name="status">
           <option value="published"<?= $car['status'] === 'published' ? ' selected' : '' ?>>En ligne</option>
           <option value="draft"<?= $car['status'] === 'draft' ? ' selected' : '' ?>>Brouillon (non visible)</option>
+          <option value="disabled"<?= $car['status'] === 'disabled' ? ' selected' : '' ?>>Désactivée (non visible)</option>
           <option value="sold"<?= $car['status'] === 'sold' ? ' selected' : '' ?>>Vendu (fiche visible, retirée du stock)</option>
         </select>
       </label>

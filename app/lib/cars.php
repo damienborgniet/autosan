@@ -45,7 +45,7 @@ function get_car(string $id): ?array
 
 function list_all_cars(): array
 {
-    return car_hydrate(db_all("SELECT * FROM cars ORDER BY CASE status WHEN 'published' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, sort_order ASC, created_at DESC"));
+    return car_hydrate(db_all("SELECT * FROM cars ORDER BY CASE status WHEN 'disabled' THEN 0 WHEN 'published' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END, sort_order ASC, created_at DESC"));
 }
 
 function car_slug_by_legacy(string $legacy): ?string

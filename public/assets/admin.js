@@ -406,8 +406,45 @@
         li.setAttribute('data-status', sel.value);
         li.className = 'adm-car status-' + sel.value;
         sel.className = 'adm-status ' + sel.value;
-        var view = $('[data-car-view]', li); if (view) view.hidden = sel.value === 'draft';
+        var view = $('[data-car-view]', li); if (view) view.hidden = sel.value === 'draft' || sel.value === 'disabled';
+        var badge = $('.adm-badge-disabled', li); if (badge && sel.value !== 'disabled') badge.remove();
       });
+    });
+  }
+
+  /* ---------------- Import AutoScout24 : une annonce par requête ---------------- */
+  var as24 = $('[data-as24-import]');
+  if (as24) {
+    as24.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var boxes = Array.prototype.filter.call(as24.querySelectorAll('input[name="ids[]"]'), function (b) { return b.checked && !b.disabled; });
+      var go = $('[data-as24-go]', as24), progress = $('[data-as24-progress]', as24);
+      if (!boxes.length) { progress.textContent = 'Cochez au moins une annonce.'; return; }
+      go.disabled = true;
+      var done = 0, ok = 0;
+      var next = function () {
+        if (done >= boxes.length) {
+          go.disabled = false;
+          progress.innerHTML = ok + ' véhicule' + (ok > 1 ? 's' : '') + ' importé' + (ok > 1 ? 's' : '') + ' (statut « Désactivée »). <a href="/admin/vehicules/">Voir la liste des véhicules</a>';
+          return;
+        }
+        var box = boxes[done], row = box.closest('[data-as24-row]'), state = $('[data-as24-state]', row);
+        progress.textContent = 'Import ' + (done + 1) + ' sur ' + boxes.length + '…';
+        state.className = 'as24-state is-busy'; state.textContent = 'Import en cours…';
+        api('/admin/api/autoscout/import/', { id: box.value }).then(function (r) {
+          if (r && r.ok) {
+            ok++; box.checked = false; box.disabled = true;
+            state.className = 'as24-state is-ok';
+            state.innerHTML = '✓ Importé (' + r.photos + ' photo' + (r.photos > 1 ? 's' : '') + ') · <a href="/admin/vehicules/' + r.id + '/">Ouvrir</a>';
+          } else {
+            state.className = 'as24-state is-err';
+            state.textContent = '✗ ' + ((r && r.message) || 'Échec de l\'import');
+          }
+        }).catch(function () {
+          state.className = 'as24-state is-err'; state.textContent = '✗ Erreur réseau';
+        }).then(function () { done++; next(); });
+      };
+      next();
     });
   }
 

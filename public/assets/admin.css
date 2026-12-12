@@ -204,6 +204,31 @@ html, body { margin: 0; }
 .adm-status.published { color: var(--a-ok); }
 .adm-status.draft { color: var(--a-muted); }
 .adm-status.sold { color: var(--a-warn); }
+/* Statut « Désactivée » (annonces importées d'AutoScout24, à vérifier) : bien distinct des autres */
+.adm-car.status-disabled {
+  border: 2px dashed #9aa0a8; padding: 9px 13px 9px 7px;
+  background: repeating-linear-gradient(-45deg, #f6f7f8 0 10px, #eef0f2 10px 20px);
+}
+.adm-car.status-disabled .adm-car-thumb img { opacity: .45; filter: grayscale(1); }
+.adm-car.status-disabled .adm-car-title { color: #4b5058 !important; }
+.adm-badge-disabled {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px;
+  font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
+  color: #fff; background: #4b5058; border-radius: 4px; padding: 3px 8px;
+}
+.adm-badge-disabled::before { content: "⏸"; font-size: 10px; }
+.adm-status.disabled { color: #4b5058; background: #e6e8eb; border-color: #9aa0a8; }
+.adm-card-disabled { border: 2px dashed #9aa0a8; }
+.adm-head-actions { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+.as24-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 16px; align-items: center; }
+.as24-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.as24-check input { margin-top: 4px; width: 18px; height: 18px; }
+.as24-state { font-size: 13px; }
+.as24-state.is-busy { color: var(--a-muted); }
+.as24-state.is-ok { color: var(--a-ok); font-weight: 600; }
+.as24-state.is-err { color: var(--a-err); font-weight: 600; }
+.as24-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 18px 0 8px; }
+@media (max-width: 700px) { .as24-list li { grid-template-columns: 1fr; } }
 
 /* Demandes */
 .adm-sub header { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
