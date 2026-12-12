@@ -8,4 +8,5 @@
   <label class="adm-field"><span>E-mail</span><input type="email" name="email" value="<?= e($email) ?>" autocomplete="username" required autofocus></label>
   <label class="adm-field"><span>Mot de passe</span><input type="password" name="password" autocomplete="current-password" required></label>
   <button class="adm-btn primary wide">Se connecter</button>
+  <p style="margin:0;text-align:center"><a href="/admin/mot-de-passe-oublie/">Mot de passe oublié ?</a></p>
 </form>
