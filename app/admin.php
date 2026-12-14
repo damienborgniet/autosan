@@ -631,6 +631,26 @@ function admin_account(): string
                 trusted_devices_forget($id);
                 flash('ok', 'Double authentification réinitialisée pour ce compte : la personne pourra la réactiver depuis « Mon compte ».');
             }
+        } elseif ($act === 'suspend' || $act === 'unsuspend' || $act === 'send_reset') {
+            $id = (int)post('id');
+            $t = db_one('SELECT id, email, name, role, suspended_at FROM users WHERE id = ?', [$id]);
+            if (!$t) flash('err', 'Compte introuvable.');
+            elseif ($id === $u['id']) flash('err', 'Action impossible sur votre propre compte.');
+            elseif ($act === 'suspend') {
+                if ($t['role'] === 'admin') flash('err', 'Un compte administrateur ne peut pas être suspendu.');
+                elseif (suspend_user($id, 'Suspendu par ' . ($u['name'] ?: $u['email']), $u['name'] ?: $u['email'])) flash('ok', 'Compte suspendu : ses sessions sont fermées et il ne peut plus se connecter.');
+                else flash('err', 'Ce compte est déjà suspendu.');
+            } elseif ($act === 'unsuspend') {
+                unsuspend_user($id);
+                flash('ok', 'Compte réactivé. Le compteur de tentatives est remis à zéro.');
+            } elseif ($t['suspended_at']) {
+                flash('err', 'Ce compte est suspendu : réactivez-le avant d\'envoyer un lien.');
+            } elseif ((int)db_val('SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND created_at > ?', [$id, gmdate('Y-m-d H:i:s', time() - RESET_MIN_INTERVAL)])) {
+                flash('err', 'Un lien vient déjà d\'être envoyé à ce compte : patientez 2 minutes.');
+            } else {
+                $sent = reset_issue($t, client_ip(), $u['name'] ?: $u['email']);
+                flash($sent ? 'ok' : 'err', $sent ? 'Lien de réinitialisation envoyé à ' . $t['email'] . ' (valable 30 minutes).' : 'L\'envoi de l\'e-mail a échoué : vérifiez la configuration d\'envoi.');
+            }
         } elseif ($act === 'invite') {
             $email = mb_strtolower(clean_text(post('email'), 190));
             $role = (string)post('role');
@@ -678,7 +698,7 @@ function admin_account(): string
         }
         redirect('/admin/compte/');
     }
-    $users = is_admin($u) ? db_all('SELECT id, email, name, role, last_login_at, totp_secret IS NOT NULL AS has2fa FROM users ORDER BY id') : [];
+    $users = is_admin($u) ? db_all('SELECT id, email, name, role, last_login_at, suspended_at, suspended_reason, totp_secret IS NOT NULL AS has2fa FROM users ORDER BY id') : [];
     $me2fa = db_one('SELECT totp_secret, backup_codes FROM users WHERE id = ?', [$u['id']]);
     $twofa = [
         'enabled' => !empty($me2fa['totp_secret']),

@@ -70,7 +70,7 @@ function db_install_if_needed(PDO $pdo): void
 function db_migrate(PDO $pdo): void
 {
     try {
-        $pdo->query('SELECT 1 FROM trusted_devices LIMIT 1');
+        $pdo->query('SELECT suspended_at FROM users LIMIT 1');
         return; // dernière migration déjà appliquée
     } catch (PDOException $e) {
         // à appliquer
@@ -88,6 +88,13 @@ function db_migrate(PDO $pdo): void
         $pdo->exec('ALTER TABLE users ADD COLUMN totp_secret VARCHAR(64) NULL');
         $pdo->exec('ALTER TABLE users ADD COLUMN totp_last_step INTEGER NULL');
         $pdo->exec('ALTER TABLE users ADD COLUMN backup_codes TEXT NULL');
+    }
+    try {
+        $pdo->query('SELECT suspended_at FROM users LIMIT 1');
+    } catch (PDOException $e) {
+        // Suspension des comptes non administrateurs (la table login_lockouts vient du fichier de schéma ci-dessous)
+        $pdo->exec('ALTER TABLE users ADD COLUMN suspended_at VARCHAR(19) NULL');
+        $pdo->exec('ALTER TABLE users ADD COLUMN suspended_reason VARCHAR(100) NULL');
     }
     // Les CREATE TABLE IF NOT EXISTS du schéma ajoutent les nouvelles tables sans toucher aux autres
     db_run_sql_file($pdo, APP_DIR . '/schema/' . db_driver($pdo) . '.sql');
