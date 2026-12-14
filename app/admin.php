@@ -91,7 +91,13 @@ function admin_reset(): string
     // Le jeton quitte l'adresse tout de suite (historique, journaux du serveur, partage d'écran)
     if (isset($_GET['jeton'])) {
         $_SESSION['reset_token'] = (string)$_GET['jeton'];
-        redirect('/admin/nouveau-mot-de-passe/');
+        // Pas de redirection HTTP : le cookie de session est SameSite=Strict, donc non renvoyé quand la
+        // navigation vient d'un autre site (lien dans un e-mail). Une page qui se recharge d'elle-même
+        // est une navigation du site vers lui-même : le cookie repart et le jeton est retrouvé.
+        header('Cache-Control: no-store');
+        return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+            . '<meta http-equiv="refresh" content="0;url=/admin/nouveau-mot-de-passe/"><title>Chargement…</title></head>'
+            . '<body><p><a href="/admin/nouveau-mot-de-passe/">Continuer</a></p></body></html>';
     }
     $token = (string)($_SESSION['reset_token'] ?? '');
     $valid = $token !== '' && reset_find($token) !== null;
