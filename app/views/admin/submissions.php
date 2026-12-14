@@ -44,6 +44,7 @@ $fmt = function (string $k, string $val): string {
     </dl>
     <div class="adm-sub-actions">
       <form method="post" action="/admin/demandes/<?= $id ?>/<?= $r['is_read'] ? 'nonlu' : 'lu' ?>/"><?= csrf_field() ?><button class="adm-btn small"><?= $r['is_read'] ? 'Marquer non lue' : 'Marquer comme lue' ?></button></form>
+      <form method="post" action="/admin/demandes/<?= $id ?>/renvoyer/" data-confirm-submit="Renvoyer cette demande par e-mail au destinataire des formulaires ?"><?= csrf_field() ?><button class="adm-btn small"><?= $mail === 'échec' ? 'Renvoyer par e-mail' : 'Renvoyer l\'e-mail' ?></button></form>
       <form method="post" action="/admin/demandes/<?= $id ?>/supprimer/" data-confirm-submit="Supprimer cette demande ?"><?= csrf_field() ?><button class="adm-link danger">Supprimer</button></form>
     </div>
   </article>

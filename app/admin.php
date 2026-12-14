@@ -549,6 +549,16 @@ function admin_submission_action(string $id, string $action): string
 {
     require_admin();
     csrf_check();
+    if ($action === 'renvoyer') {
+        $row = db_one("SELECT id, data FROM submissions WHERE id = ? AND form = 'reprise'", [(int)$id]);
+        if (!$row) { flash('err', 'Demande introuvable.'); redirect('/admin/demandes/'); }
+        $d = json_decode($row['data'], true) ?: [];
+        $ok = reprise_notify($d);
+        $d['mail'] = $ok ? 'envoyé' : 'échec';
+        db_exec('UPDATE submissions SET data = ? WHERE id = ?', [json_encode($d, JSON_UNESCAPED_UNICODE), $row['id']]);
+        flash($ok ? 'ok' : 'err', $ok ? 'E-mail renvoyé au destinataire des formulaires.' : "L'envoi a de nouveau échoué : la demande reste conservée ici, réessayez plus tard.");
+        redirect('/admin/demandes/#d' . (int)$id);
+    }
     match ($action) {
         'lu' => db_exec('UPDATE submissions SET is_read = 1 WHERE id = ?', [(int)$id]),
         'nonlu' => db_exec('UPDATE submissions SET is_read = 0 WHERE id = ?', [(int)$id]),

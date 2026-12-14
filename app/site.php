@@ -225,20 +225,26 @@ function reprise_submit(): array
     $id = (int)db()->lastInsertId();
 
     // Notification par e-mail ; le résultat de l'envoi est conservé avec la demande (visible dans le CMS)
+    $v['mail'] = reprise_notify($v) ? 'envoyé' : 'échec';
+    if ($id > 0) db_exec('UPDATE submissions SET data = ? WHERE id = ?', [json_encode($v, JSON_UNESCAPED_UNICODE), $id]);
+    return ['ok' => true];
+}
+
+/** Envoie (ou renvoie) l'e-mail de notification d'une demande de reprise au destinataire des formulaires. */
+function reprise_notify(array $v): bool
+{
     $s = get_settings();
     $to = $s['forms']['notificationEmail'] ?: $s['company']['email'];
     $lines = [];
     foreach (REPRISE_LABELS as $k => $l) {
-        $val = $v[$k] !== '' ? $v[$k] : '-';
-        if ($k === 'km' && $v[$k] !== '') $val = nf((int)$v[$k]) . ' km';
-        if ($k === 'prix') $val = $v[$k] !== '' ? nf((int)$v[$k]) . ' EUR' : 'À estimer par Autosan';
-        if ($k === 'annee' && $v[$k] !== '') $val = substr($v[$k], 5, 2) . '/' . substr($v[$k], 0, 4);
+        $raw = (string)($v[$k] ?? '');
+        $val = $raw !== '' ? $raw : '-';
+        if ($k === 'km' && $raw !== '') $val = nf((int)$raw) . ' km';
+        if ($k === 'prix') $val = $raw !== '' ? nf((int)$raw) . ' EUR' : 'À estimer par Autosan';
+        if ($k === 'annee' && $raw !== '') $val = substr($raw, 5, 2) . '/' . substr($raw, 0, 4);
         $lines[] = $l . ' : ' . $val;
     }
-    $sent = send_mail($to, 'Demande de reprise : ' . $v['marque'] . ' ' . $v['modele'], implode("\n", $lines), $v['email']);
-    $v['mail'] = $sent ? 'envoyé' : 'échec';
-    if ($id > 0) db_exec('UPDATE submissions SET data = ? WHERE id = ?', [json_encode($v, JSON_UNESCAPED_UNICODE), $id]);
-    return ['ok' => true];
+    return send_mail((string)$to, 'Demande de reprise : ' . ($v['marque'] ?? '') . ' ' . ($v['modele'] ?? ''), implode("\n", $lines), (string)($v['email'] ?? ''));
 }
 
 

@@ -51,7 +51,7 @@ $routes = [
     ['GET', '#^/admin/medias/$#', 'admin_media'],
     ['GET', '#^/admin/demandes/$#', 'admin_submissions'],
     ['GET', '#^/admin/demandes/export/$#', 'admin_submissions_export'],
-    ['POST', '#^/admin/demandes/(\d+)/(lu|nonlu|supprimer)/$#', 'admin_submission_action'],
+    ['POST', '#^/admin/demandes/(\d+)/(lu|nonlu|supprimer|renvoyer)/$#', 'admin_submission_action'],
     ['GET|POST', '#^/admin/compte/$#', 'admin_account'],
     ['GET|POST', '#^/admin/outils/$#', 'admin_tools'],
     ['GET', '#^/admin/statistiques/$#', 'admin_stats'],
