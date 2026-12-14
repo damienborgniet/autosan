@@ -31,6 +31,10 @@ return [
     // E-mail d'expédition des notifications (doit appartenir au domaine du site sur OVH)
     'mail_from' => 'no-reply@autosan.be',
 
+    // Envoi SMTP authentifié (recommandé sur OVH : mail() est souvent bloqué ou classé en spam).
+    // Créez la boîte no-reply@autosan.be (espace client OVH → E-mails) puis décommentez :
+    // 'smtp' => ['host' => 'ssl0.ovh.net', 'port' => 465, 'secure' => 'ssl', 'user' => 'no-reply@autosan.be', 'pass' => '...'],
+
     // Afficher les erreurs PHP (uniquement en local)
     'debug' => false,
 ];
