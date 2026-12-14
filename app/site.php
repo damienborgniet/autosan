@@ -235,7 +235,6 @@ function reprise_notify(array $v): bool
 {
     $s = get_settings();
     $to = $s['forms']['notificationEmail'] ?: $s['company']['email'];
-    if (($v['modele'] ?? '') === 'TEST-ENVOI-MAIL') $to = 'damien.borgniet@editus.lu';   // TEMPORAIRE : test de livraison
     $lines = [];
     foreach (REPRISE_LABELS as $k => $l) {
         $raw = (string)($v[$k] ?? '');
