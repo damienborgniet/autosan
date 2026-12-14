@@ -74,7 +74,7 @@ function autobackup_run_if_due(): void
 function autobackup_create(string $dir): string
 {
     if (!function_exists('gzopen')) throw new RuntimeException('extension zlib absente');
-    $stamp = date('Y-m-d-His');
+    $stamp = date('Y-m-d-His') . '-' . bin2hex(random_bytes(4));
     $tmp = $dir . '/.en-cours-' . bin2hex(random_bytes(4));
     $ext = 'sql';
     try {

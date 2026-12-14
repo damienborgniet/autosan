@@ -76,9 +76,12 @@ function stats_sign(int $id, string $day): string
 function stats_collect(): never
 {
     $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
-    $in = json_decode((string)file_get_contents('php://input'), true);
+    $in = json_decode((string)file_get_contents('php://input', false, null, 0, 4096), true);
     $dnt = ($_SERVER['HTTP_DNT'] ?? '') === '1' || ($_SERVER['HTTP_SEC_GPC'] ?? '') === '1';
     if (!is_array($in) || $dnt || stats_is_bot($ua) || stats_is_admin()) json_response(['ok' => false]);
+    // Anti-saturation de la base : 300 pages vues par heure et par adresse IP au maximum
+    if (rate_limited('stats:' . client_ip(), 300, 3600)) json_response(['ok' => false]);
+    record_attempt('stats:' . client_ip());
 
     $day = gmdate('Y-m-d');
     $salt = stats_salt($day);
@@ -103,7 +106,7 @@ function stats_collect(): never
 /** POST /stats/duree/ — temps passé sur la page (envoyé quand on la quitte ou la masque). */
 function stats_duration(): never
 {
-    $in = json_decode((string)file_get_contents('php://input'), true);
+    $in = json_decode((string)file_get_contents('php://input', false, null, 0, 4096), true);
     if (!is_array($in) || !preg_match('/^(\d+)\.([a-f0-9]{16})$/', (string)($in['h'] ?? ''), $m)) json_response(['ok' => false]);
     $row = db_one('SELECT id, day FROM stats_hits WHERE id = ?', [(int)$m[1]]);
     if (!$row || $row['day'] < gmdate('Y-m-d', time() - 86400) || !hash_equals(stats_sign((int)$row['id'], $row['day']), $m[0])) json_response(['ok' => false]);

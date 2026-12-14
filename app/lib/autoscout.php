@@ -23,32 +23,48 @@ function autoscout_dealer_url(): string
     return $u !== '' ? $u : AUTOSCOUT_DEFAULT_URL;
 }
 
+/** Seuls les sites AutoScout24 en HTTPS (port standard, sans identifiants dans l'adresse) sont autorisés. */
+function autoscout_url_allowed(string $url): bool
+{
+    $p = parse_url($url);
+    if (!$p || ($p['scheme'] ?? '') !== 'https' || isset($p['user']) || isset($p['pass']) || (isset($p['port']) && (int)$p['port'] !== 443)) return false;
+    return (bool)preg_match('/^([a-z0-9-]+\.)*autoscout24\.(be|com|de|fr|nl|it|es|at|lu|ch|pl|net)$/i', (string)($p['host'] ?? ''));
+}
+
 /** Téléchargement HTTP(S) avec un en-tête de navigateur ordinaire. Lève une exception claire en cas d'échec. */
 function autoscout_get(string $url, int $timeout = 20): string
 {
     if (isset($GLOBALS['autoscout_test_fetch'])) return ($GLOBALS['autoscout_test_fetch'])($url); // tests automatisés uniquement
-    if (!preg_match('#^https://([a-z0-9-]+\.)*(autoscout24\.[a-z.]+|autoscout24\.net)/#i', $url)) {
-        throw new RuntimeException('Adresse non autorisée : ' . $url);
-    }
+    if (!autoscout_url_allowed($url)) throw new RuntimeException('Adresse non autorisée : ' . $url);
     $headers = [
         'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
         'Accept: text/html,application/xhtml+xml,image/avif,image/webp,image/*;q=0.9,*/*;q=0.8',
         'Accept-Language: fr-BE,fr;q=0.9,en;q=0.6',
     ];
     if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4,
-            CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $timeout, CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_ENCODING => '', CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-        ]);
-        $body = curl_exec($ch);
-        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $err = curl_error($ch);
-        curl_close($ch);
-        if ($body === false) throw new RuntimeException("AutoScout24 ne répond pas ($err).");
+        // Redirections suivies une à une : chacune doit rester sur un domaine AutoScout24 (pas de rebond vers un autre serveur)
+        for ($hop = 0; $hop <= 4; $hop++) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $timeout, CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_ENCODING => '', CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_MAXFILESIZE => 30 * 1024 * 1024,
+            ]);
+            $body = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $next = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+            $err = curl_error($ch);
+            curl_close($ch);
+            if ($body === false) throw new RuntimeException("AutoScout24 ne répond pas ($err).");
+            if ($code >= 300 && $code < 400 && $next !== '') {
+                if (!autoscout_url_allowed($next)) throw new RuntimeException('Redirection non autorisée : ' . $next);
+                $url = $next;
+                continue;
+            }
+            break;
+        }
     } else {
-        $ctx = stream_context_create(['http' => ['header' => implode("\r\n", $headers), 'timeout' => $timeout, 'ignore_errors' => true]]);
+        $ctx = stream_context_create(['http' => ['header' => implode("\r\n", $headers), 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => 0]]);
         $body = @file_get_contents($url, false, $ctx);
         $code = preg_match('#^HTTP/\S+ (\d{3})#', $http_response_header[0] ?? '', $m) ? (int)$m[1] : 0;
         if ($body === false) throw new RuntimeException('AutoScout24 ne répond pas.');

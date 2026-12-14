@@ -86,6 +86,10 @@ function send_security_headers(): void
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header('Cross-Origin-Opener-Policy: same-origin');
+    header('X-Permitted-Cross-Domain-Policies: none');
+    // Pages d'administration (connexion comprise) : jamais gardées en cache du navigateur ou d'un proxy
+    if (str_starts_with((string)($_SERVER['REQUEST_URI'] ?? ''), '/admin')) header('Cache-Control: no-store');
     if (is_https()) header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     header_remove('X-Powered-By');
 }

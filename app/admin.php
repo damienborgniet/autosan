@@ -527,7 +527,7 @@ function admin_submissions_export(): string
     $csv = static function (array $cells): string {
         return implode(';', array_map(function ($c) {
             $c = (string)$c;
-            if ($c !== '' && strpbrk($c[0], '=+-@') !== false) $c = "'" . $c;   // évite l'exécution de formules dans Excel
+            if ($c !== '' && strpbrk($c[0], "=+-@\t\r") !== false) $c = "'" . $c;   // évite l'exécution de formules dans Excel
             return '"' . str_replace('"', '""', $c) . '"';
         }, $cells)) . "\r\n";
     };
@@ -658,9 +658,8 @@ function admin_account(): string
             elseif ($email !== '' && db_val('SELECT COUNT(*) FROM users WHERE email = ?', [$email])) flash('err', 'Un compte existe déjà avec cette adresse.');
             else {
                 $tok = create_invitation($role, $email, (string)post('name'), $u['id']);
-                $base = (is_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-                // Le lien n'est affiché qu'une fois (seule son empreinte est conservée)
-                $url = $base . '/admin/installation/?invitation=' . $tok;
+                // Le lien n'est affiché qu'une fois (seule son empreinte est conservée) ; adresse fixée par config.php, pas par l'en-tête Host
+                $url = abs_url('/admin/installation/?invitation=' . $tok);
                 $_SESSION['new_invite'] = ['url' => $url, 'role' => $role, 'email' => $email, 'mailed' => false];
                 if ($email !== '' && post('send_mail')) {
                     $name = clean_text(post('name'), 100);
@@ -742,7 +741,7 @@ function admin_tools(): string
         if ($act === 'download_backup') {
             $name = basename((string)post('file'));
             $path = autobackup_dir() . '/' . $name;
-            if (!preg_match('/^autosan-[0-9-]+\.(sqlite|sql)\.gz$/', $name) || !is_file($path)) { flash('err', 'Sauvegarde introuvable.'); redirect('/admin/outils/'); }
+            if (!preg_match('/^autosan-[0-9]{4}(-[0-9]{2}){2}-[0-9]{6}(-[a-f0-9]{8})?\.(sqlite|sql)\.gz$/', $name) || !is_file($path)) { flash('err', 'Sauvegarde introuvable.'); redirect('/admin/outils/'); }
             header('Content-Type: application/gzip');
             header('Content-Disposition: attachment; filename="' . $name . '"');
             header('Content-Length: ' . filesize($path));

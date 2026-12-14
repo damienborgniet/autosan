@@ -16,7 +16,8 @@ AddDefaultCharset UTF-8
 
   # Ne jamais servir de fichiers sensibles
   RewriteRule (^|/)\.(?!well-known/) - [F,L]
-  RewriteRule \.(sqlite|sql|db|log|ini|bak)$ - [F,L]
+  RewriteRule \.(sqlite|sql|db|log|ini|bak|gz|zip|tar|7z|old|orig|swp|env|inc|sh)$ - [F,L]
+  RewriteRule (^|/)(config|composer)(\.[a-z]+)?$ - [F,L]
 
   # Fichiers existants servis directement, le reste passe par index.php
   RewriteCond %{REQUEST_FILENAME} !-f
