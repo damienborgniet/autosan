@@ -19,8 +19,6 @@ declare(strict_types=1);
 
 const RESET_TTL = 1800;            // 30 min
 const RESET_MIN_INTERVAL = 120;    // 2 min entre deux e-mails pour un même compte
-// TEMPORAIRE (test de livraison des e-mails) : false = plus aucune limite sur les demandes de réinitialisation. À remettre à true.
-const RESET_LIMITS = false;
 const RESET_MIN_RESPONSE = 0.8;    // durée de réponse minimale (s), identique dans tous les cas
 
 function reset_hash(string $token): string
@@ -41,20 +39,20 @@ function reset_request(string $email): string
         return $msg;
     };
 
-    if (RESET_LIMITS && rate_limited('reset-ip:' . $ip, 5, 3600)) return $done('Trop de demandes depuis votre connexion. Réessayez dans une heure.');
-    if (RESET_LIMITS && rate_limited('reset-all', 30, 3600)) return $done('Le service est momentanément limité. Réessayez dans une heure.');
+    if (rate_limited('reset-ip:' . $ip, 5, 3600)) return $done('Trop de demandes depuis votre connexion. Réessayez dans une heure.');
+    if (rate_limited('reset-all', 30, 3600)) return $done('Le service est momentanément limité. Réessayez dans une heure.');
     record_attempt('reset-ip:' . $ip);
     record_attempt('reset-all');
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return $done('Adresse e-mail invalide.');
 
     // À partir d'ici, le message affiché est toujours le même
-    if (RESET_LIMITS && rate_limited('reset-email:' . $email, 3, 3600)) return $done('');
+    if (rate_limited('reset-email:' . $email, 3, 3600)) return $done('');
     record_attempt('reset-email:' . $email);
 
     $user = db_one('SELECT id, email, name, suspended_at FROM users WHERE email = ?', [$email]);
     if (!$user || $user['suspended_at']) return $done('');
     $recent = db_val('SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND created_at > ?', [$user['id'], gmdate('Y-m-d H:i:s', time() - RESET_MIN_INTERVAL)]);
-    if (RESET_LIMITS && (int)$recent) return $done('');
+    if ((int)$recent) return $done('');
 
     reset_issue($user, $ip);
     return $done('');
