@@ -49,11 +49,18 @@ function reset_request(string $email): string
     if (rate_limited('reset-email:' . $email, 3, 3600)) return $done('');
     record_attempt('reset-email:' . $email);
 
-    $user = db_one('SELECT id, email, name FROM users WHERE email = ?', [$email]);
-    if (!$user) return $done('');
+    $user = db_one('SELECT id, email, name, suspended_at FROM users WHERE email = ?', [$email]);
+    if (!$user || $user['suspended_at']) return $done('');
     $recent = db_val('SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND created_at > ?', [$user['id'], gmdate('Y-m-d H:i:s', time() - RESET_MIN_INTERVAL)]);
     if ((int)$recent) return $done('');
 
+    reset_issue($user, $ip);
+    return $done('');
+}
+
+/** Crée un lien de réinitialisation et l'envoie par e-mail. $by : nom de l'administrateur à l'origine de l'envoi (facultatif). */
+function reset_issue(array $user, string $ip = '', string $by = ''): bool
+{
     $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
     db_tx(function () use ($user, $token, $ip) {
         db_exec('DELETE FROM password_resets WHERE user_id = ? OR expires_at < ?', [$user['id'], gmdate('Y-m-d H:i:s', time() - 86400)]);
@@ -62,20 +69,21 @@ function reset_request(string $email): string
         ]);
     });
     $link = abs_url('/admin/nouveau-mot-de-passe/?jeton=' . $token);
-    send_mail($user['email'], 'Réinitialisation de votre mot de passe – Autosan',
+    $sent = send_mail($user['email'], 'Réinitialisation de votre mot de passe – Autosan',
         "Bonjour" . ($user['name'] ? ' ' . $user['name'] : '') . ",\n\n"
-        . "Une demande de réinitialisation du mot de passe de votre compte d'administration du site Autosan a été faite.\n\n"
+        . ($by !== '' ? "$by vous envoie ce lien pour réinitialiser le mot de passe de votre compte d'administration du site Autosan.\n\n"
+                      : "Une demande de réinitialisation du mot de passe de votre compte d'administration du site Autosan a été faite.\n\n")
         . "Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 30 minutes, utilisable une seule fois) :\n$link\n\n"
         . "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail : votre mot de passe actuel reste valable.\n");
-    error_log('[autosan] Demande de réinitialisation du mot de passe pour le compte #' . $user['id']);
-    return $done('');
+    error_log('[autosan] Réinitialisation du mot de passe envoyée pour le compte #' . $user['id'] . ($sent ? '' : ' (échec d\'envoi)'));
+    return $sent;
 }
 
 /** Demande valide (non utilisée, non expirée) pour ce jeton. */
 function reset_find(string $token): ?array
 {
     if (!preg_match('/^[A-Za-z0-9_-]{40,60}$/', $token)) return null;
-    $r = db_one('SELECT r.id, r.user_id, r.expires_at, r.used_at, u.email, u.name FROM password_resets r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ?', [reset_hash($token)]);
+    $r = db_one('SELECT r.id, r.user_id, r.expires_at, r.used_at, u.email, u.name, u.suspended_at FROM password_resets r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ?', [reset_hash($token)]);
     if (!$r || $r['used_at'] || $r['expires_at'] < gmdate('Y-m-d H:i:s')) return null;
     return $r;
 }
@@ -88,6 +96,7 @@ function reset_apply(string $token, string $password, string $confirm): string
     record_attempt('reset-try:' . $ip);
     $r = reset_find($token);
     if (!$r) return 'Ce lien a expiré ou a déjà été utilisé. Faites une nouvelle demande.';
+    if ($r['suspended_at']) return 'Ce compte est suspendu. Contactez un administrateur du site.';
     if ($p = password_problem($password)) return $p;
     if ($password !== $confirm) return 'Les mots de passe ne correspondent pas.';
     if (stripos($password, explode('@', $r['email'])[0]) !== false) return "Le mot de passe ne doit pas contenir votre adresse e-mail.";
@@ -100,7 +109,8 @@ function reset_apply(string $token, string $password, string $confirm): string
         return true;
     });
     if (!$ok) return 'Ce lien a déjà été utilisé. Faites une nouvelle demande.';
-    db_exec('DELETE FROM login_attempts WHERE rl_key IN (?, ?)', ['login-email:' . $r['email'], 'reset-try:' . $ip]);
+    db_exec('DELETE FROM login_attempts WHERE rl_key = ?', ['reset-try:' . $ip]);
+    lockout_clear('login-email:' . $r['email']);
     trusted_devices_forget((int)$r['user_id']); // nouveau mot de passe : les appareils devront refaire la 2FA
 
     send_mail($r['email'], 'Votre mot de passe a été modifié – Autosan',

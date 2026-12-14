@@ -125,7 +125,8 @@ Pour ajouter quelqu'un : Admin → *Comptes* → *Inviter un utilisateur*. Le li
   - identifiant régénéré à la connexion ;
   - expiration après 8 h d'inactivité ;
   - changer son mot de passe déconnecte ses autres sessions.
-- **Connexion** : bloquée 15 min après 5 échecs (par IP et par e-mail).
+- **Connexion** : blocage progressif, par IP et par e-mail : 3 échecs → 15 min, 3 de plus → 24 h, 3 de plus → compte suspendu (réactivable par un administrateur, tous les administrateurs sont prévenus par e-mail). Une connexion réussie remet les compteurs à zéro. Les comptes administrateur ne sont jamais suspendus (blocage 24 h au maximum).
+- **Comptes** (administrateur) : suspendre / réactiver un compte non administrateur, envoyer un lien de réinitialisation de mot de passe à un compte.
 - **Requêtes de l'admin** : chaque action vérifie la session et un jeton CSRF, et refuse les requêtes venant d'un autre site.
 - **Textes riches** : HTML nettoyé côté serveur par liste blanche. Scripts, attributs `on…`, liens `javascript:` et images insérées sont supprimés.
 - **Images envoyées** :

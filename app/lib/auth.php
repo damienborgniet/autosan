@@ -16,26 +16,107 @@ function record_attempt(string $key): void
     db_exec('INSERT INTO login_attempts (rl_key, at) VALUES (?, ?)', [$key, time()]);
 }
 
+/*
+ * Blocage progressif des connexions ratées, par adresse IP et par adresse e-mail :
+ *   3 échecs -> blocage 15 min ; 3 nouveaux échecs -> 24 h ; 3 nouveaux échecs -> compte suspendu
+ *   (réactivable par un administrateur, qui est prévenu par e-mail). Une connexion réussie remet tout à zéro.
+ * Les comptes administrateur ne sont jamais suspendus : ils restent bloqués 24 h. Une adresse IP aussi.
+ * Sans nouvel échec pendant 30 jours, le compteur retombe à zéro.
+ */
+const LOCK_FAILS = 3;
+const LOCK_FIRST = 900;            // 15 min
+const LOCK_NEXT = 86400;           // 24 h
+const LOCK_FORGET = 30 * 86400;    // oubli des anciens échecs
+
+function lockout_remaining(string $key): int
+{
+    return max(0, (int)db_val('SELECT locked_until FROM login_lockouts WHERE rl_key = ?', [$key]) - time());
+}
+
+function lockout_wait_text(int $seconds): string
+{
+    if ($seconds >= 5400) return (int)ceil($seconds / 3600) . ' heures';
+    return max(1, (int)ceil($seconds / 60)) . ' minutes';
+}
+
+/** Enregistre un échec. Renvoie le niveau atteint si un nouveau blocage vient d'être posé (1 = 15 min, 2 et + = 24 h), sinon 0. */
+function lockout_fail(string $key): int
+{
+    $row = db_one('SELECT fails, level, locked_until FROM login_lockouts WHERE rl_key = ?', [$key]);
+    $fails = (int)($row['fails'] ?? 0) + 1;
+    $level = (int)($row['level'] ?? 0);
+    $until = (int)($row['locked_until'] ?? 0);
+    $new = 0;
+    if ($fails >= LOCK_FAILS) {
+        $fails = 0;
+        $level++;
+        $until = time() + ($level === 1 ? LOCK_FIRST : LOCK_NEXT);
+        $new = $level;
+    }
+    if ($row) db_exec('UPDATE login_lockouts SET fails = ?, level = ?, locked_until = ?, updated_at = ? WHERE rl_key = ?', [$fails, $level, $until, time(), $key]);
+    else db_exec('INSERT INTO login_lockouts (rl_key, fails, level, locked_until, updated_at) VALUES (?, ?, ?, ?, ?)', [$key, $fails, $level, $until, time()]);
+    return $new;
+}
+
+function lockout_clear(string ...$keys): void
+{
+    foreach ($keys as $k) db_exec('DELETE FROM login_lockouts WHERE rl_key = ?', [$k]);
+}
+
+/**
+ * Suspend un compte non administrateur et prévient les administrateurs par e-mail.
+ * Renvoie false si c'est impossible (compte administrateur, introuvable ou déjà suspendu).
+ */
+function suspend_user(int $id, string $reason, string $by = ''): bool
+{
+    $u = db_one('SELECT id, email, name, role, suspended_at FROM users WHERE id = ?', [$id]);
+    if (!$u || $u['role'] === 'admin' || $u['suspended_at']) return false;
+    db_exec('UPDATE users SET suspended_at = ?, suspended_reason = ?, session_version = session_version + 1 WHERE id = ?', [now(), clean_text($reason, 100), $id]);
+    $who = $u['name'] ? $u['name'] . ' (' . $u['email'] . ')' : $u['email'];
+    foreach (db_all("SELECT email FROM users WHERE role = 'admin' AND suspended_at IS NULL") as $a) {
+        send_mail($a['email'], 'Compte suspendu – Autosan',
+            "Bonjour,\n\nLe compte $who du site Autosan a été suspendu" . ($by !== '' ? " par $by" : '') . ".\nMotif : $reason.\n\n"
+            . "Pour le réactiver : administration → Comptes → « Réactiver ».\n");
+    }
+    return true;
+}
+
+function unsuspend_user(int $id): void
+{
+    $u = db_one('SELECT email FROM users WHERE id = ?', [$id]);
+    db_exec('UPDATE users SET suspended_at = NULL, suspended_reason = NULL WHERE id = ?', [$id]);
+    if ($u) lockout_clear('login-email:' . $u['email']);
+}
+
 /** @return true|string  true si connecté, '2fa' si un code est demandé, sinon message d'erreur */
 function attempt_login(string $email, string $password)
 {
     $email = mb_strtolower(trim($email));
     $keys = ['login-ip:' . client_ip(), 'login-email:' . $email];
+    db_exec('DELETE FROM login_lockouts WHERE locked_until < ? AND updated_at < ?', [time(), time() - LOCK_FORGET]);
     foreach ($keys as $k) {
-        if (rate_limited($k)) return 'Trop de tentatives. Réessayez dans 15 minutes.';
+        if ($w = lockout_remaining($k)) return 'Trop de tentatives. Réessayez dans ' . lockout_wait_text($w) . '.';
     }
-    $user = db_one('SELECT id, password_hash, session_version, totp_secret FROM users WHERE email = ?', [$email]);
+    $user = db_one('SELECT id, password_hash, session_version, totp_secret, suspended_at FROM users WHERE email = ?', [$email]);
     // Vérification exécutée même si le compte n'existe pas (temps de réponse constant)
     $hash = $user['password_hash'] ?? password_hash('autosan-dummy-password', PASSWORD_DEFAULT);
     $ok = password_verify($password, $hash);
     if (!$user || !$ok) {
-        foreach ($keys as $k) record_attempt($k);
+        $levels = array_map('lockout_fail', $keys);
+        if ($levels[1] >= 3 && $user && suspend_user((int)$user['id'], 'Trop de tentatives de connexion échouées')) {
+            send_mail($email, 'Votre compte Autosan a été suspendu',
+                "Bonjour,\n\nVotre compte d'administration du site Autosan a été suspendu après plusieurs tentatives de connexion échouées.\n"
+                . "Si vous êtes à l'origine de ces tentatives, demandez à un administrateur du site de le réactiver.\n");
+            return 'Ce compte a été suspendu après trop de tentatives. Contactez un administrateur du site.';
+        }
+        if (max($levels) > 0) return 'Trop de tentatives. Réessayez dans ' . lockout_wait_text(max(lockout_remaining($keys[0]), lockout_remaining($keys[1]))) . '.';
         return 'E-mail ou mot de passe incorrect.';
     }
+    if (!empty($user['suspended_at'])) return 'Ce compte est suspendu. Contactez un administrateur du site.';
     if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
         db_exec('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $user['id']]);
     }
-    db_exec('DELETE FROM login_attempts WHERE rl_key IN (?, ?)', $keys);
+    lockout_clear(...$keys);
 
     // 2FA activée et appareil pas encore reconnu : on demande le code avant d'ouvrir la session
     if (!empty($user['totp_secret']) && !trusted_device_valid((int)$user['id'])) {
@@ -67,8 +148,8 @@ function current_user(): ?array
         logout();
         return $user = null;
     }
-    $u = db_one('SELECT id, email, name, role, session_version FROM users WHERE id = ?', [$_SESSION['uid']]);
-    if (!$u || (int)$u['session_version'] !== (int)($_SESSION['ver'] ?? -1)) {
+    $u = db_one('SELECT id, email, name, role, session_version, suspended_at FROM users WHERE id = ?', [$_SESSION['uid']]);
+    if (!$u || $u['suspended_at'] || (int)$u['session_version'] !== (int)($_SESSION['ver'] ?? -1)) {
         logout();
         return $user = null;
     }

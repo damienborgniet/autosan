@@ -79,12 +79,20 @@
       <?php foreach ($users as $u): $self = (int)$u['id'] === $me['id']; ?>
         <li>
           <span><strong><?= e($u['name'] ?: $u['email']) ?></strong><?= $u['name'] ? ' · ' . e($u['email']) : '' ?><?= $self ? ' <em class="adm-muted">(vous)</em>' : '' ?><br>
-            <small class="adm-muted"><?= e(ROLES[$u['role']] ?? 'Administrateur') ?> · <?= $u['has2fa'] ? '<span class="adm-2fa-on">🔒 2FA</span>' : 'sans 2FA' ?> · Dernière connexion : <?= $u['last_login_at'] ? e(fr_date($u['last_login_at'])) : 'jamais' ?></small></span>
+            <small class="adm-muted"><?= e(ROLES[$u['role']] ?? 'Administrateur') ?> · <?= $u['has2fa'] ? '<span class="adm-2fa-on">🔒 2FA</span>' : 'sans 2FA' ?><?= $u['suspended_at'] ? ' · <strong style="color:#b3261e">Suspendu</strong> (' . e(fr_date($u['suspended_at'])) . ($u['suspended_reason'] ? ' – ' . e($u['suspended_reason']) : '') . ')' : '' ?> · Dernière connexion : <?= $u['last_login_at'] ? e(fr_date($u['last_login_at'])) : 'jamais' ?></small></span>
           <?php if (!$self): ?>
             <span class="adm-row-actions">
               <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="role"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
                 <input type="hidden" name="role" value="<?= $u['role'] === 'editor' ? 'admin' : 'editor' ?>">
                 <button class="adm-link"><?= $u['role'] === 'editor' ? 'Passer administrateur' : 'Passer rédacteur' ?></button></form>
+              <?php if (!$u['suspended_at']): ?><form method="post" data-confirm-submit="Envoyer un lien de réinitialisation du mot de passe à <?= e($u['email']) ?> ?"><?= csrf_field() ?><input type="hidden" name="action" value="send_reset"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="adm-link">Envoyer un lien de mot de passe</button></form><?php endif ?>
+              <?php if ($u['role'] !== 'admin'): ?>
+                <?php if ($u['suspended_at']): ?>
+                  <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="unsuspend"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="adm-link">Réactiver</button></form>
+                <?php else: ?>
+                  <form method="post" data-confirm-submit="Suspendre le compte <?= e($u['email']) ?> ? La personne sera déconnectée et ne pourra plus se connecter."><?= csrf_field() ?><input type="hidden" name="action" value="suspend"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="adm-link danger">Suspendre</button></form>
+                <?php endif ?>
+              <?php endif ?>
               <?php if ($u['has2fa']): ?><form method="post" data-confirm-submit="Réinitialiser la double authentification de <?= e($u['email']) ?> ? (téléphone perdu)"><?= csrf_field() ?><input type="hidden" name="action" value="2fa_reset"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="adm-link">Réinitialiser la 2FA</button></form><?php endif ?>
               <form method="post" data-confirm-submit="Supprimer le compte <?= e($u['email']) ?> ?"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="adm-link danger">Supprimer</button></form>
             </span>
