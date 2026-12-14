@@ -1,10 +1,28 @@
-<?php /** @var string $driver @var array $mysql */ ?>
+<?php /** @var string $driver @var array $mysql @var array $backups */ ?>
 <header class="adm-head"><h1>Sauvegarde & base de données</h1></header>
 
 <section class="adm-panel">
   <h2>Sauvegarde</h2>
   <p>Télécharge l'intégralité des contenus (pages, réglages, véhicules, demandes, comptes) dans un fichier SQL. Les images sont dans le dossier <code>media/</code> du site : sauvegardez-le aussi par FTP.</p>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="backup"><button class="adm-btn primary">Télécharger une sauvegarde (.sql)</button></form>
+</section>
+
+<section class="adm-panel">
+  <h2>Sauvegardes automatiques</h2>
+  <p>Une sauvegarde de la base est faite automatiquement lors d'une visite, au plus une fois par 24 h. Les <?= AUTOBACKUP_KEEP ?> dernières sont conservées, hors du dossier public du serveur.</p>
+  <?php if (!$backups): ?>
+    <p class="adm-muted">Aucune sauvegarde pour l'instant : la première sera créée à la prochaine visite du site.</p>
+  <?php else: ?>
+    <ul class="adm-simple-list">
+      <?php foreach ($backups as $b): ?>
+        <li>
+          <span><?= e(date('d/m/Y à H:i', $b['time'])) ?> <small class="adm-muted">· <?= e(number_format($b['size'] / 1024, 0, ',', ' ')) ?> Ko · <?= e($b['name']) ?></small></span>
+          <span class="adm-row-actions"><form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="download_backup"><input type="hidden" name="file" value="<?= e($b['name']) ?>"><button class="adm-link">Télécharger</button></form></span>
+        </li>
+      <?php endforeach ?>
+    </ul>
+    <p class="adm-muted">Pour restaurer (SQLite) : décompressez le fichier <code>.sqlite.gz</code> et remplacez <code>data/autosan.sqlite</code> par FTP.</p>
+  <?php endif ?>
 </section>
 
 <section class="adm-panel">

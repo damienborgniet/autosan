@@ -47,7 +47,9 @@ Pour créer le premier compte admin, au choix :
 4. **HTTPS** : une fois le certificat SSL actif (espace client OVH, gratuit), décommentez dans `www/.htaccess` les 3 lignes de redirection vers `https://www`.
 5. **Vérifier** les redirections des anciennes URLs, par exemple `/details-occasion/?car=fe7e18cd-0764-44b3-9c17-9c6f44628816` doit renvoyer vers `/occasions/audi-a3-…/`. Soumettez ensuite `https://www.autosan.be/sitemap.xml` dans la Google Search Console.
 
-**Sauvegardes** : admin → *Sauvegarde & base* → *Télécharger une sauvegarde (.sql)*, plus le dossier `www/media/` par FTP. Avec SQLite, copier le dossier `data/` suffit aussi.
+**Sauvegarde automatique** : une copie de la base est faite lors d'une visite, au plus une fois par 24 h (sans cron), dans `data/backups/` (hors du dossier public, 14 conservées). Liste et téléchargement dans admin → *Sauvegarde & base*. Désactivable avec `'autobackup' => false` dans `config.php`.
+
+**Sauvegardes manuelles** : admin → *Sauvegarde & base* → *Télécharger une sauvegarde (.sql)*, plus le dossier `www/media/` par FTP. Avec SQLite, copier le dossier `data/` suffit aussi.
 
 ## Déploiement automatique (GitHub Actions)
 
