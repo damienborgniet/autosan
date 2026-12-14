@@ -18,7 +18,28 @@ function send_mail(string $to, string $subject, string $text, string $replyTo = 
         'Content-Transfer-Encoding: 8bit',
     ];
     if ($replyTo && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) $headers[] = 'Reply-To: ' . $replyTo;
+    $origSubject = $subject;
     $subject = mb_encode_mimeheader(str_replace(["\r", "\n"], ' ', $subject), 'UTF-8');
+
+    // Service d'envoi par API HTTPS (Resend) : aucune boîte e-mail ni mot de passe, juste une clé d'API.
+    $api = config('mail_api');
+    if (is_array($api) && !empty($api['key'])) {
+        $payload = ['from' => 'Site Autosan <' . $from . '>', 'to' => [$to], 'subject' => str_replace(["\r", "\n"], ' ', $origSubject), 'text' => $text];
+        if ($replyTo && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) $payload['reply_to'] = $replyTo;
+        $ch = curl_init('https://api.resend.com/emails');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $api['key'], 'Content-Type: application/json'],
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
+        ]);
+        $res = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($code >= 200 && $code < 300) return true;
+        error_log('[autosan] mail API en échec vers ' . $to . ' : HTTP ' . $code . ' ' . ($err ?: (string)$res));
+        return false;
+    }
 
     $smtp = config('smtp');
     if (is_array($smtp) && !empty($smtp['host'])) {
