@@ -45,6 +45,7 @@ require APP_DIR . '/lib/stats.php';
 require APP_DIR . '/lib/autoscout.php';
 require APP_DIR . '/lib/password_reset.php';
 require APP_DIR . '/lib/twofa.php';
+require APP_DIR . '/lib/autobackup.php';
 
 set_exception_handler(function (Throwable $e) {
     error_log((string)$e);
@@ -57,3 +58,4 @@ set_exception_handler(function (Throwable $e) {
 });
 
 send_security_headers();
+autobackup_register();

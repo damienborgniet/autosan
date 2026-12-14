@@ -719,6 +719,16 @@ function admin_tools(): string
             echo db_dump_sql();
             exit;
         }
+        if ($act === 'download_backup') {
+            $name = basename((string)post('file'));
+            $path = autobackup_dir() . '/' . $name;
+            if (!preg_match('/^autosan-[0-9-]+\.(sqlite|sql)\.gz$/', $name) || !is_file($path)) { flash('err', 'Sauvegarde introuvable.'); redirect('/admin/outils/'); }
+            header('Content-Type: application/gzip');
+            header('Content-Disposition: attachment; filename="' . $name . '"');
+            header('Content-Length: ' . filesize($path));
+            readfile($path);
+            exit;
+        }
         if ($act === 'mysql') {
             if (db_driver() === 'mysql') {
                 flash('err', 'Le site utilise déjà MySQL.');
@@ -735,5 +745,5 @@ function admin_tools(): string
             redirect('/admin/outils/');
         }
     }
-    return admin_layout('Outils', render('admin/tools', ['driver' => db_driver(), 'mysql' => (array)config('db.mysql', [])]), $u);
+    return admin_layout('Outils', render('admin/tools', ['backups' => autobackup_list(), 'driver' => db_driver(), 'mysql' => (array)config('db.mysql', [])]), $u);
 }
