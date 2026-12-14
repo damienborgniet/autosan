@@ -204,6 +204,9 @@ html, body { margin: 0; }
 .adm-status.published { color: var(--a-ok); }
 .adm-status.draft { color: var(--a-muted); }
 .adm-status.sold { color: var(--a-warn); }
+.adm-status.invisible { color: var(--a-muted); background: #eef0f2; }
+.adm-car.status-invisible { background: #fbfbfc; }
+.adm-car.status-invisible .adm-car-thumb img { opacity: .4; filter: grayscale(1); }
 /* Statut « Désactivée » (annonces importées d'AutoScout24, à vérifier) : bien distinct des autres */
 .adm-car.status-disabled {
   border: 2px dashed #9aa0a8; padding: 9px 13px 9px 7px;

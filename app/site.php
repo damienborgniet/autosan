@@ -51,7 +51,7 @@ function site_car(string $slug): string
     if (!$car) return site_not_found();
     $s = get_settings();
     $path = '/occasions/' . $car['slug'] . '/';
-    $title = car_full_title($car) . ($car['price'] !== null ? ' - ' . format_price($car['price']) : '');
+    $title = car_full_title($car) . ($car['price'] !== null && $car['status'] !== 'sold' ? ' - ' . format_price($car['price']) : '');
     $desc = car_meta_description($car);
     $meta = page_meta($title, $desc, $path, $car['images'][0]['id'] ?? '', 'article', $car['status'] === 'sold');
     // Plusieurs photos : l'aperçu Facebook/WhatsApp/LinkedIn utilise le collage 1200×630 (fabriqué à la première demande)

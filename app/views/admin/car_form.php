@@ -23,7 +23,7 @@ $commonLower = array_map('mb_strtolower', CAR_EQUIPMENT_COMMON);
 $otherEquip = implode("\n", array_filter($equipLines, fn($e) => !in_array(mb_strtolower($e), $commonLower, true)));
 
 $fuelIcons = ['Essence' => '⛽', 'Diesel' => '🛢️', 'Hybride essence' => '🍃', 'Hybride diesel' => '🍃', 'Plug-in hybride' => '🔌', 'Electrique' => '⚡', 'GPL (LPG)' => '🔥', 'CNG' => '💨', 'Autre' => '•'];
-$statusHelp = ['published' => 'Visible dans le stock', 'draft' => 'En préparation, invisible', 'disabled' => 'Désactivée, invisible', 'sold' => 'Fiche visible, retirée du stock'];
+$statusHelp = ['published' => 'Visible dans le stock', 'draft' => 'En préparation, invisible', 'disabled' => 'Désactivée, invisible', 'sold' => 'Reste dans le stock, avec VENDU à la place du prix', 'invisible' => 'Non affichée sur le site, sans la supprimer'];
 
 /** Groupe de boutons radio « chips » */
 $chips = function (string $name, array $values, $current, array $opt = []) {

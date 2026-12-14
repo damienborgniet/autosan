@@ -550,7 +550,7 @@
         li.setAttribute('data-status', sel.value);
         li.className = 'adm-car status-' + sel.value;
         sel.className = 'adm-status ' + sel.value;
-        var view = $('[data-car-view]', li); if (view) view.hidden = sel.value === 'draft' || sel.value === 'disabled';
+        var view = $('[data-car-view]', li); if (view) view.hidden = sel.value === 'draft' || sel.value === 'disabled' || sel.value === 'invisible';
         var badge = $('.adm-badge-disabled', li); if (badge && sel.value !== 'disabled') badge.remove();
       });
     });

@@ -155,12 +155,13 @@ function settings_fields(): array
 const FUELS = ['Essence', 'Diesel', 'Hybride essence', 'Hybride diesel', 'Plug-in hybride', 'Electrique', 'GPL (LPG)', 'CNG', 'Autre'];
 const TRANSMISSIONS = ['Boîte manuelle', 'Boîte automatique', 'Semi-automatique'];
 const VEHICLE_TYPES = ['Occasion', 'Neuf', 'Démonstration', 'Véhicule de collection', 'Oldtimer'];
-/** Statuts d'une annonce. Seuls « published » et « sold » sont visibles sur le site public. */
+/** Statuts d'une annonce. « published » et « sold » (affiché avec la mention VENDU à la place du prix) sont visibles sur le site public ; « draft », « disabled » et « invisible » ne le sont pas. */
 const CAR_STATUSES = [
     'published' => 'En ligne',
     'draft' => 'Brouillon',
     'disabled' => 'Désactivée',
     'sold' => 'Vendu',
+    'invisible' => 'Non visible',
 ];
 const BODY_TYPES = ['', 'Berline', 'Break', 'Citadine', 'Coupé', 'Cabriolet', 'SUV / Tout-terrain', 'Monospace', 'Utilitaire', 'Autre'];
 

@@ -23,7 +23,8 @@ function car_hydrate(array $rows): array
 
 function list_public_cars(): array
 {
-    return car_hydrate(db_all("SELECT * FROM cars WHERE status = 'published' ORDER BY sort_order ASC, created_at DESC"));
+    // Les véhicules vendus restent dans le stock, après les véhicules disponibles, avec la mention VENDU à la place du prix.
+    return car_hydrate(db_all("SELECT * FROM cars WHERE status IN ('published','sold') ORDER BY CASE status WHEN 'sold' THEN 1 ELSE 0 END ASC, sort_order ASC, created_at DESC"));
 }
 
 function list_home_cars(int $count): array
@@ -45,7 +46,7 @@ function get_car(string $id): ?array
 
 function list_all_cars(): array
 {
-    return car_hydrate(db_all("SELECT * FROM cars ORDER BY CASE status WHEN 'disabled' THEN 0 WHEN 'published' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END, sort_order ASC, created_at DESC"));
+    return car_hydrate(db_all("SELECT * FROM cars ORDER BY CASE status WHEN 'disabled' THEN 0 WHEN 'published' THEN 1 WHEN 'draft' THEN 2 WHEN 'invisible' THEN 3 ELSE 4 END, sort_order ASC, created_at DESC"));
 }
 
 function car_slug_by_legacy(string $legacy): ?string

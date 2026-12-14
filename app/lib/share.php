@@ -133,7 +133,8 @@ function share_text(array $car, array $s, string $url): string
 {
     $title = car_full_title($car);
     $first = [$title];
-    if ($car['price'] !== null) $first[] = format_price($car['price']);
+    if ($car['status'] === 'sold') $first[] = 'VENDU';
+    elseif ($car['price'] !== null) $first[] = format_price($car['price']);
     $lines = ['🚗 ' . implode(' — ', $first)];
     $details = array_filter([
         $car['first_registration'] ? '📅 ' . $car['first_registration'] : '',

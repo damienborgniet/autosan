@@ -63,7 +63,7 @@ $n = count($cars);
             <div class="right">
               <h2 class="car-title"><a href="<?= e($href) ?>"><?= e(car_full_title($car)) ?></a></h2>
               <p class="car-meta"><?= e(car_summary($car)) ?></p>
-              <p class="car-price"><?= e(format_price($car['price'])) ?></p>
+              <p class="car-price"><?= $car['status'] === 'sold' ? '<span class="sold-badge">Vendu</span>' : e(format_price($car['price'])) ?></p>
               <a href="<?= e($href) ?>" class="btn btn-sm car-btn"><?= e($c['buttonLabel'] ?: 'Voir le véhicule') ?><span class="sr-only"> : <?= e(car_full_title($car)) ?></span></a>
             </div>
           </article>
