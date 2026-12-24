@@ -3,13 +3,14 @@
 $s = get_settings();
 $bg = fn($id) => isset($media[$id]) ? ' style="background-image:url(' . e(media_url($id)) . ')"' : '';
 $link = fn($u, $fallback) => e($u ?: $fallback);
-$video = $c['hero']['video'] && is_file(video_dir() . '/' . $c['hero']['video']) ? $c['hero']['video'] : '';
-// Première image de la vidéo, affichée tant que celle-ci n'est pas chargée (à défaut : l'image du bandeau)
-$image = isset($media[$c['hero']['image']]) ? media_url($c['hero']['image']) : '';
-$frame = $video ? video_poster_url($video) : '';
-$poster = $frame ?: $image;
+// Fond du bandeau : le temporaire pendant sa période, sinon l'habituel
+$hero = current_banner($c['hero'], date('Y-m-d'));
+$url = fn($id) => isset($media[$id]) ? media_url($id) : '';
+$video = $hero['type'] === 'video' && $hero['video'] && is_file(video_dir() . '/' . $hero['video']) ? $hero['video'] : '';
+// Image affichée tant que la vidéo n'est pas chargée : celle choisie, sinon sa première image
+$poster = $video ? ($url($hero['poster']) ?: video_poster_url($video) ?: $url($hero['image'])) : $url($hero['image']);
 ?>
-<section class="home-hero"<?= $poster ? ' style="background-image:url(' . e($poster) . ')"' : '' ?><?= $frame ? ' data-still="' . e($image) . '"' : '' ?>>
+<section class="home-hero"<?= $poster ? ' style="background-image:url(' . e($poster) . ')"' : '' ?>>
   <?php if ($video): ?>
     <video class="home-hero-video" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" tabindex="-1"<?= $poster ? ' poster="' . e($poster) . '"' : '' ?>>
       <source src="<?= e(video_url($video)) ?>" type="video/mp4">

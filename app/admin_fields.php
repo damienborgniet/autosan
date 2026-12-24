@@ -13,7 +13,16 @@ function render_fields(array $fields, array $values, string $prefix, array $medi
         $id = 'f-' . trim(preg_replace('/[^a-z0-9_]+/i', '-', $name), '-'); // « __i__ » remplacé par le JS dans les listes
         $v = $values[$fd['name']] ?? null;
         $help = !empty($fd['help']) ? '<small>' . e($fd['help']) . '</small>' : '';
+        $start = strlen($html);
         switch ($fd['type']) {
+            case 'choice':
+                $html .= '<div class="adm-field" role="radiogroup" aria-label="' . e($fd['label']) . '"><span>' . e($fd['label']) . '</span><div class="adm-choice">';
+                foreach ($fd['options'] as $value => $label) {
+                    $html .= '<label><input type="radio" name="' . e($name) . '" value="' . e($value) . '"' . ($v === $value ? ' checked' : '') . '> ' . e($label) . '</label>';
+                }
+                $html .= '</div>' . $help . '</div>';
+                break;
+
             case 'group':
                 $html .= '<fieldset class="adm-group"><legend>' . e($fd['label']) . '</legend>'
                     . render_fields($fd['fields'], is_array($v) ? $v : [], $name, $media) . '</fieldset>';
@@ -48,9 +57,14 @@ function render_fields(array $fields, array $values, string $prefix, array $medi
                 break;
 
             default:
-                $type = ['number' => 'number', 'email' => 'email'][$fd['type']] ?? 'text';
+                $type = ['number' => 'number', 'email' => 'email', 'date' => 'date'][$fd['type']] ?? 'text';
                 $ph = $fd['type'] === 'url' ? ' placeholder="/page/ ou https://…" inputmode="url"' : '';
                 $html .= '<label class="adm-field" for="' . $id . '"><span>' . e($fd['label']) . '</span><input id="' . $id . '" type="' . $type . '" name="' . e($name) . '" value="' . e($v) . '"' . $ph . '>' . $help . '</label>';
+        }
+        if (!empty($fd['showIf'])) {
+            [$other, $value] = $fd['showIf'];
+            $html = substr($html, 0, $start) . '<div data-show-name="' . e($prefix . '[' . $other . ']') . '" data-show-value="' . e($value) . '"'
+                . (($values[$other] ?? null) === $value ? '' : ' hidden') . '>' . substr($html, $start) . '</div>';
         }
     }
     return $html;

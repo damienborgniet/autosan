@@ -466,3 +466,7 @@ html, body { margin: 0; }
 .adm-backup-codes code { font-size: 15px; letter-spacing: .05em; }
 .adm-btn.danger { color: var(--a-err); border-color: var(--a-err); background: #fff; }
 .adm-btn.danger:hover { background: #fff1f1; }
+
+.adm-choice { display: flex; gap: 20px; }
+.adm-choice label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.adm-choice input { width: auto; margin: 0; }

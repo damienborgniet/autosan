@@ -19,7 +19,7 @@ function site_home(): string
     $c = $page['content'];
     $cars = list_home_cars((int)$c['stock']['count'] ?: 3);
     $media = get_media_map(array_merge(
-        [$c['hero']['image'], $c['intro']['image'], $c['guarantees']['image']],
+        [$c['hero']['image'], $c['hero']['poster'], $c['hero']['temp']['image'], $c['hero']['temp']['poster'], $c['intro']['image'], $c['guarantees']['image']],
         $c['history']['images'],
         array_column($c['expertise']['items'], 'icon'),
     ));

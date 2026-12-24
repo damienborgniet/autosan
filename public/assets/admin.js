@@ -157,6 +157,14 @@
     });
   }
 
+  /* Champs affichés selon un choix (image ou vidéo) */
+  document.addEventListener('change', function (e) {
+    if (e.target.type !== 'radio') return;
+    $$('[data-show-name]').forEach(function (el) {
+      if (el.getAttribute('data-show-name') === e.target.name) el.hidden = el.getAttribute('data-show-value') !== e.target.value;
+    });
+  });
+
   /* Champ « une image » */
   document.addEventListener('click', function (e) {
     var field = e.target.closest('[data-image-field]');

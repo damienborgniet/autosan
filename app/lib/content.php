@@ -6,7 +6,8 @@ declare(strict_types=1);
  * Les formulaires d'administration sont générés à partir de ces définitions,
  * et chaque enregistrement est validé/nettoyé avec ces mêmes définitions.
  *
- * Types : text, textarea, url, email, number, richtext, image, images, group, list
+ * Types : text, textarea, url, email, number, richtext, image, images, video, date, choice, group, list
+ * « showIf » => ['champ', 'valeur'] : champ affiché dans l'admin seulement si le choix voisin vaut cette valeur.
  */
 
 function f(string $type, string $name, string $label, array $extra = []): array
@@ -26,6 +27,32 @@ function simple_page_fields(): array
     ];
 }
 
+/** Image ou vidéo (+ image d'attente) d'un bandeau. */
+function banner_fields(): array
+{
+    return [
+        // Sans choix enregistré (contenus antérieurs) : « vidéo » si une vidéo est présente
+        f('choice', 'type', 'Type de fond', ['options' => ['image' => 'Image', 'video' => 'Vidéo'], 'default' => fn(array $src) => !empty($src['video']) ? 'video' : 'image']),
+        f('image', 'image', 'Image de fond', ['showIf' => ['type', 'image']]),
+        f('video', 'video', 'Vidéo de fond', ['showIf' => ['type', 'video'], 'help' => 'MP4, idéalement 10 à 30 s et moins de 15 Mo. Lue en boucle et sans son.']),
+        f('image', 'poster', "Image d'attente de la vidéo (facultative)", ['showIf' => ['type', 'video'], 'help' => 'Affichée pendant le chargement et aux visiteurs qui limitent les animations ou les données. Sans image choisie : la première image de la vidéo.']),
+    ];
+}
+
+/**
+ * Bandeau à afficher un jour donné (AAAA-MM-JJ) : le temporaire pendant sa période (bornes comprises), sinon le principal.
+ * Le temporaire exige au moins une date (pour ne pas remplacer le principal indéfiniment par oubli) et une image ou une vidéo.
+ */
+function current_banner(array $hero, string $today): array
+{
+    $t = $hero['temp'];
+    $hasMedia = $t['type'] === 'video' ? $t['video'] !== '' && is_file(video_dir() . '/' . $t['video']) : $t['image'] !== '';
+    $inPeriod = ($t['from'] !== '' || $t['to'] !== '')
+        && ($t['from'] === '' || $today >= $t['from'])
+        && ($t['to'] === '' || $today <= $t['to']);
+    return $hasMedia && $inPeriod ? $t : $hero;
+}
+
 function page_defs(): array
 {
     static $defs = null;
@@ -37,8 +64,12 @@ function page_defs(): array
                 f('text', 'subtitle', 'Sous-titre'),
                 f('text', 'buttonLabel', 'Texte du bouton'),
                 f('url', 'buttonUrl', 'Lien du bouton'),
-                f('image', 'image', 'Image de fond'),
-                f('video', 'video', 'Vidéo de fond (facultative)', ['help' => 'MP4, idéalement 10 à 30 s et moins de 15 Mo. Lue en boucle et sans son ; sa première image s\'affiche pendant le chargement, et l\'image ci-dessus pour les visiteurs qui limitent les animations ou les données.']),
+                ...banner_fields(),
+                f('group', 'temp', 'Fond temporaire (fêtes, promotion…)', ['fields' => [
+                    f('date', 'from', 'Afficher à partir du', ['help' => 'Jour compris. Il faut au moins une des deux dates, sinon le fond temporaire n\'est pas affiché.']),
+                    f('date', 'to', "Jusqu'au", ['help' => 'Jour compris. Ensuite, le fond habituel revient tout seul.']),
+                    ...banner_fields(),
+                ]]),
             ]]),
             f('group', 'intro', 'Présentation du garage', ['fields' => [
                 f('text', 'title', 'Titre'),
@@ -194,6 +225,13 @@ function normalize_content(array $fields, $input): array
                 break;
             case 'video':
                 $out[$fd['name']] = is_video_file($v) ? $v : '';
+                break;
+            case 'choice':
+                $out[$fd['name']] = is_string($v) && isset($fd['options'][$v]) ? $v : $fd['default']($src);
+                break;
+            case 'date':
+                $ok = is_string($v) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+                $out[$fd['name']] = $ok ? $v : '';
                 break;
             case 'number':
                 $out[$fd['name']] = max(0, min(1000, (int)$v));
