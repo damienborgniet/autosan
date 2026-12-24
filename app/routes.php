@@ -61,6 +61,7 @@ $routes = [
     ['GET', '#^/admin/api/media/$#', 'api_media_list'],
     ['POST', '#^/admin/api/upload/$#', 'api_upload'],
     ['POST', '#^/admin/api/upload-video/$#', 'api_upload_video'],
+    ['POST', '#^/admin/api/upload-video-poster/$#', 'api_upload_video_poster'],
     ['POST', '#^/admin/api/media/alt/$#', 'api_media_alt'],
     ['POST', '#^/admin/api/media/delete/$#', 'api_media_delete'],
     ['POST', '#^/admin/api/cars/status/$#', 'api_car_status'],

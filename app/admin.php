@@ -480,6 +480,22 @@ function api_upload_video(): string
     }
 }
 
+function api_upload_video_poster(): string
+{
+    require_admin();
+    csrf_check();
+    $f = $_FILES['poster'] ?? null;
+    if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+        json_response(['ok' => false, 'message' => 'Envoi invalide.'], 400);
+    }
+    try {
+        save_video_poster($f['tmp_name'], (string)post('video'));
+        json_response(['ok' => true]);
+    } catch (RuntimeException $e) {
+        json_response(['ok' => false, 'message' => $e->getMessage()], 400);
+    }
+}
+
 function api_media_alt(): string
 {
     require_admin();

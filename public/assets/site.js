@@ -54,6 +54,9 @@
   if (heroVideo) {
     var saveData = navigator.connection && navigator.connection.saveData;
     if (reduced || saveData) {
+      // Sans vidéo, on revient à l'image choisie dans le CMS plutôt qu'à la première image de la vidéo
+      var hero = heroVideo.parentNode, still = hero.getAttribute('data-still');
+      if (still) hero.style.backgroundImage = 'url(' + still + ')';
       heroVideo.remove();
     } else {
       heroVideo.muted = true; // garantie supplémentaire : jamais de son

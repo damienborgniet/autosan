@@ -3,11 +3,16 @@
 $s = get_settings();
 $bg = fn($id) => isset($media[$id]) ? ' style="background-image:url(' . e(media_url($id)) . ')"' : '';
 $link = fn($u, $fallback) => e($u ?: $fallback);
+$video = $c['hero']['video'] && is_file(video_dir() . '/' . $c['hero']['video']) ? $c['hero']['video'] : '';
+// Première image de la vidéo, affichée tant que celle-ci n'est pas chargée (à défaut : l'image du bandeau)
+$image = isset($media[$c['hero']['image']]) ? media_url($c['hero']['image']) : '';
+$frame = $video ? video_poster_url($video) : '';
+$poster = $frame ?: $image;
 ?>
-<section class="home-hero"<?= $bg($c['hero']['image']) ?>>
-  <?php if ($c['hero']['video'] && is_file(video_dir() . '/' . $c['hero']['video'])): ?>
-    <video class="home-hero-video" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" tabindex="-1"<?= isset($media[$c['hero']['image']]) ? ' poster="' . e(media_url($c['hero']['image'])) . '"' : '' ?>>
-      <source src="<?= e(video_url($c['hero']['video'])) ?>" type="video/mp4">
+<section class="home-hero"<?= $poster ? ' style="background-image:url(' . e($poster) . ')"' : '' ?><?= $frame ? ' data-still="' . e($image) . '"' : '' ?>>
+  <?php if ($video): ?>
+    <video class="home-hero-video" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" tabindex="-1"<?= $poster ? ' poster="' . e($poster) . '"' : '' ?>>
+      <source src="<?= e(video_url($video)) ?>" type="video/mp4">
     </video>
   <?php endif ?>
   <div class="home-hero-overlay"></div>

@@ -38,7 +38,7 @@ function page_defs(): array
                 f('text', 'buttonLabel', 'Texte du bouton'),
                 f('url', 'buttonUrl', 'Lien du bouton'),
                 f('image', 'image', 'Image de fond'),
-                f('video', 'video', 'Vidéo de fond (facultative)', ['help' => 'MP4, idéalement 10 à 30 s et moins de 15 Mo. Lue en boucle et sans son ; l\'image ci-dessus s\'affiche pendant le chargement et pour les visiteurs qui limitent les animations ou les données.']),
+                f('video', 'video', 'Vidéo de fond (facultative)', ['help' => 'MP4, idéalement 10 à 30 s et moins de 15 Mo. Lue en boucle et sans son ; sa première image s\'affiche pendant le chargement, et l\'image ci-dessus pour les visiteurs qui limitent les animations ou les données.']),
             ]]),
             f('group', 'intro', 'Présentation du garage', ['fields' => [
                 f('text', 'title', 'Titre'),

@@ -139,6 +139,26 @@ function video_url(string $file): string
     return '/media/videos/' . $file;
 }
 
+/** Première image de la vidéo, enregistrée à côté d'elle en JPEG (chaîne vide si absente). */
+function video_poster_url(string $file): string
+{
+    $jpg = preg_replace('/\.mp4$/', '.jpg', $file);
+    return is_file(video_dir() . '/' . $jpg) ? video_url($jpg) : '';
+}
+
+/** Enregistre la première image d'une vidéo (extraite par le navigateur lors de l'envoi). */
+function save_video_poster(string $tmpPath, string $video): void
+{
+    if (!is_video_file($video) || !is_file(video_dir() . '/' . $video)) throw new RuntimeException('Vidéo introuvable.');
+    $info = @getimagesize($tmpPath);
+    if (!$info || $info[2] !== IMAGETYPE_JPEG || (int)@filesize($tmpPath) > 3 * 1024 * 1024 || $info[0] > 1920 || $info[1] > 1920) {
+        throw new RuntimeException('Image invalide.');
+    }
+    $img = @imagecreatefromjpeg($tmpPath);
+    $jpg = preg_replace('/\.mp4$/', '.jpg', $video);
+    if (!$img || !imagejpeg($img, video_dir() . '/' . $jpg, 82)) throw new RuntimeException("Échec de l'enregistrement de l'image.");
+}
+
 /** Enregistre une vidéo MP4 après vérification de son contenu (pas seulement de l'extension). */
 function save_video(string $tmpPath, string $originalName): string
 {
@@ -166,7 +186,10 @@ function cleanup_unused_videos(): void
     foreach (glob(video_dir() . '/*.mp4') ?: [] as $path) {
         $file = basename($path);
         // On garde les vidéos envoyées depuis moins d'un jour (formulaire pas encore enregistré)
-        if (!str_contains($content, $file) && filemtime($path) < time() - 86400) @unlink($path);
+        if (!str_contains($content, $file) && filemtime($path) < time() - 86400) {
+            @unlink($path);
+            @unlink(preg_replace('/\.mp4$/', '.jpg', $path));
+        }
     }
 }
 

@@ -195,12 +195,46 @@
     xhr.upload.onprogress = function (ev) { if (ev.lengthComputable) { var p = Math.round(ev.loaded / ev.total * 100); $('div', bar).style.width = p + '%'; pick.textContent = 'Envoi… ' + p + ' %'; } };
     xhr.onloadend = function () {
       var r; try { r = JSON.parse(xhr.responseText); } catch (x) { r = { ok: false, message: xhr.status === 413 ? 'Vidéo trop lourde pour le serveur.' : 'Échec de l\'envoi (' + xhr.status + ').' }; }
-      bar.hidden = true; pick.disabled = false; if (submit) submit.disabled = false;
-      if (r.ok) setVideo(field, r.file, r.url); else { err.textContent = r.message; err.hidden = false; pick.textContent = $('input[type=hidden]', field).value ? 'Remplacer la vidéo' : 'Envoyer une vidéo'; }
+      bar.hidden = true;
+      var done = function () { pick.disabled = false; if (submit) submit.disabled = false; };
+      if (r.ok) {
+        // La première image est extraite ici : le serveur n'a pas d'outil pour lire une vidéo.
+        // En cas d'échec, le site affiche l'image du bandeau pendant le chargement.
+        pick.textContent = 'Préparation…';
+        sendPoster(r.file, r.url).catch(function () {}).then(function () { done(); setVideo(field, r.file, r.url); });
+        input.value = '';
+        return;
+      }
+      done();
+      err.textContent = r.message; err.hidden = false; pick.textContent = $('input[type=hidden]', field).value ? 'Remplacer la vidéo' : 'Envoyer une vidéo';
       input.value = '';
     };
     xhr.send(fd);
   });
+  function firstFrame(url) {
+    return new Promise(function (resolve, reject) {
+      var video = document.createElement('video');
+      var timer = setTimeout(reject, 20000);
+      video.muted = true; video.playsInline = true; video.preload = 'auto';
+      video.onerror = reject;
+      video.onloadeddata = function () {
+        var scale = Math.min(1, 1920 / Math.max(video.videoWidth, video.videoHeight));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        clearTimeout(timer);
+        canvas.toBlob(function (blob) { if (blob) resolve(blob); else reject(); }, 'image/jpeg', 0.82);
+      };
+      video.src = url;
+    });
+  }
+  function sendPoster(file, url) {
+    return firstFrame(url).then(function (blob) {
+      var fd = new FormData(); fd.append('video', file); fd.append('poster', blob, 'poster.jpg');
+      return fetch('/admin/api/upload-video-poster/', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf }, body: fd });
+    });
+  }
   function setVideo(field, file, url) {
     $('input[type=hidden]', field).value = file;
     $('.adm-video-preview', field).innerHTML = file ? '<video src="' + esc(url) + '" muted loop playsinline autoplay preload="metadata"></video>' : '<div class="adm-image-empty">Aucune vidéo</div>';
