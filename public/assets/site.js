@@ -100,46 +100,101 @@
   /* ---- Galerie de la fiche véhicule ---- */
   document.querySelectorAll('[data-gallery]').forEach(function (g) {
     var main = g.querySelector('[data-main]');
+    var box = g.querySelector('.image-box');
     var thumbs = Array.prototype.slice.call(g.querySelectorAll('.thumbnail'));
-    var list = g.querySelector('.thumbnails');
-    if (!main || thumbs.length < 2) return;
-    var index = 0, hover = false;
+    var dialog = g.querySelector('.lightbox');
+    var full = g.querySelector('[data-full]');
+    var zoom = g.querySelector('[data-zoom]');
+    var toast = g.querySelector('[data-toast]');
+    var index = 0, hover = false, focused = false;
+
+    var setZoom = function (on) {
+      box.classList.toggle('is-zoomed', on);
+      zoom.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on) main.sizes = '1400px'; else main.style.transformOrigin = '';
+    };
+    var syncFull = function () { full.src = main.getAttribute('src'); full.srcset = main.srcset; full.sizes = '100vw'; full.alt = main.alt; };
+    var pad = function (i) { return (i < 10 ? '0' : '') + i; };
 
     var show = function (i) {
+      if (!thumbs.length) return;
       index = (i + thumbs.length) % thumbs.length;
       var b = thumbs[index].querySelector('button');
-      main.src = b.getAttribute('data-src');
+      setZoom(false);
       main.srcset = b.getAttribute('data-srcset');
+      main.src = b.getAttribute('data-src');
       main.alt = b.getAttribute('data-alt');
+      // Plus de 5 photos : quatre miniatures glissantes, la photo affichée toujours visible
+      var first = Math.max(0, Math.min(index - 3, thumbs.length - 4));
       thumbs.forEach(function (t, k) {
+        t.hidden = thumbs.length > 5 && (k < first || k >= first + 4);
         t.classList.toggle('active', k === index);
         t.querySelector('button').setAttribute('aria-current', k === index ? 'true' : 'false');
       });
-      var el = thumbs[index];
-      list.scrollTo({ left: el.offsetLeft - list.clientWidth / 2 + el.clientWidth / 2, behavior: reduced ? 'auto' : 'smooth' });
+      g.querySelectorAll('[data-current]').forEach(function (el) { el.textContent = pad(index + 1); });
+      if (dialog.open) syncFull();
     };
+    var open = function () { setZoom(false); syncFull(); dialog.showModal(); };
 
     thumbs.forEach(function (t, k) { t.querySelector('button').addEventListener('click', function () { show(k); }); });
-    g.querySelector('.previous').addEventListener('click', function () { show(index - 1); });
-    g.querySelector('.next').addEventListener('click', function () { show(index + 1); });
+    g.querySelectorAll('[data-prev]').forEach(function (b) { b.addEventListener('click', function () { show(index - 1); }); });
+    g.querySelectorAll('[data-next]').forEach(function (b) { b.addEventListener('click', function () { show(index + 1); }); });
     g.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowLeft') show(index - 1);
       if (e.key === 'ArrowRight') show(index + 1);
     });
+    g.querySelector('[data-expand]').addEventListener('click', open);
+    var more = g.querySelector('[data-more]');
+    if (more) more.addEventListener('click', function () { show(4); open(); });
+    g.querySelector('[data-close]').addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+
+    /* Zoom : la loupe agrandit la photo, la souris ou le doigt la déplace */
+    var pan = function (e) {
+      if (!box.classList.contains('is-zoomed')) return;
+      var r = box.getBoundingClientRect();
+      main.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + '% ' + ((e.clientY - r.top) / r.height * 100) + '%';
+    };
+    zoom.addEventListener('click', function () { setZoom(!box.classList.contains('is-zoomed')); });
+    box.addEventListener('pointermove', pan);
+
+    /* Balayage au doigt */
+    var startX = null;
+    var swipe = function (el) {
+      el.addEventListener('touchstart', function (e) { startX = e.touches[0].clientX; }, { passive: true });
+      el.addEventListener('touchend', function (e) {
+        if (startX === null || box.classList.contains('is-zoomed')) return;
+        var dx = e.changedTouches[0].clientX - startX;
+        startX = null;
+        if (Math.abs(dx) > 40) show(index + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+    };
+    swipe(main); swipe(full);
+
+    /* Partage : feuille de partage du téléphone, sinon copie du lien */
+    var say = function (text) { toast.textContent = text; setTimeout(function () { toast.textContent = ''; }, 2500); };
+    g.querySelector('[data-share]').addEventListener('click', function () {
+      var url = location.href.split('#')[0];
+      if (navigator.share) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { say('Lien copié'); }, function () { say('Copie impossible'); });
+      else say('Copie impossible');
+    });
+
     g.addEventListener('mouseenter', function () { hover = true; });
     g.addEventListener('mouseleave', function () { hover = false; });
     // Suspendu aussi quand le focus clavier est dans la galerie
-    var focused = false;
     g.addEventListener('focusin', function () { focused = true; });
     g.addEventListener('focusout', function (e) { if (!g.contains(e.relatedTarget)) focused = false; });
 
-    // Défilement automatique toutes les 4 s, suspendu au survol, au focus, ou via le bouton Pause (WCAG 2.2.2)
-    if (!reduced) {
-      var ctl = pauseButton(g, 'le défilement automatique des photos', function () {});
-      setInterval(function () { if (!hover && !focused && !ctl.isPaused() && !document.hidden) show(index + 1); }, 4000);
+    // Défilement automatique toutes les 4 s, suspendu au survol, au focus, au zoom, ou via le bouton Pause (WCAG 2.2.2)
+    if (!reduced && thumbs.length > 1) {
+      var ctl = pauseButton(g.querySelector('.gallery-tools'), 'le défilement automatique des photos', function () {}, zoom);
+      setInterval(function () {
+        if (!hover && !focused && !dialog.open && !box.classList.contains('is-zoomed') && !ctl.isPaused() && !document.hidden) show(index + 1);
+      }, 4000);
     }
-
   });
+
   /* ---- Filtres de la liste des occasions : résultats mis à jour sur place, sans rechargement ----
      Sans JavaScript, le bouton « Filtrer » envoie le formulaire normalement. */
   var filters = document.querySelector('[data-car-filters]');
