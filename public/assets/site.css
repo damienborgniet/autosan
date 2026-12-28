@@ -213,7 +213,7 @@ p { margin: 0 0 20px; }
 .home-stock .divider { margin-bottom: 30px; }
 .home-stock-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin: 0 auto 70px; max-width: 1140px; text-align: left; }
 .home-car { padding: 0 20px; }
-.home-car-img { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: rgba(0,0,0,.05); }
+.home-car-img { display: block; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,.05); }
 .home-car-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
 .home-car-img:hover img { transform: scale(1.03); }
 .home-car h3 { font-size: 13px; line-height: 1.3; font-weight: 600; text-transform: uppercase; margin-top: 15px; }
@@ -261,7 +261,7 @@ main:has(.guarantees-band) + .site-footer { margin-top: 0; }
 @media (max-width: 1100px) { .car-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .car-filters { grid-template-columns: 1fr 1fr; padding: 15px; margin-top: -15px; } .car-filter:nth-child(1), .car-filter:nth-child(2), .car-filter:nth-child(5), .car-filter-actions { grid-column: 1 / -1; } }
 .car { display: flex; gap: 25px; padding: 0 0 15px; margin: 0 0 25px; border-bottom: 1px solid #eee; min-height: 155px; }
-.car .image-container { flex: 0 0 170px; width: 170px; align-self: flex-start; border-radius: 2px; overflow: hidden; background: rgba(0,0,0,.05); aspect-ratio: 250 / 188; }
+.car .image-container { flex: 0 0 170px; width: 170px; align-self: flex-start; border-radius: 5px; overflow: hidden; background: rgba(0,0,0,.05); aspect-ratio: 250 / 188; }
 .car .image-container img { width: 100%; height: 100%; object-fit: cover; }
 .car .right { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; }
 .car-title { font-size: 17px; line-height: 1.4; font-weight: 600; text-transform: uppercase; margin: 0 0 8px; }

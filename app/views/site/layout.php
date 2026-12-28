@@ -15,6 +15,8 @@ $nav = [
 ];
 $active = fn($href) => $href === '/' ? $path === '/' : str_starts_with($path, $href);
 $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/' . $f) ?: 1);
+// Logo d'origine : bitmap de 220 px, flou sur les écrans denses. Version vectorielle tant qu'il n'est pas remplacé dans l'admin.
+$logoSrc = !$logo ? '' : ($logo['id'] === '8915d741-2ce2-4c93-b02b-b86fa81d9d9f' ? $asset('logo-autosan.svg') : media_url($logo['id']));
 ?><!DOCTYPE html>
 <html lang="fr-BE">
 <head>
@@ -56,7 +58,7 @@ $asset = fn($f) => '/assets/' . $f . '?v=' . (@filemtime(PUBLIC_DIR . '/assets/'
   <div class="header-inner">
     <a href="/" class="site-logo" aria-label="<?= e($siteName) ?> — accueil">
       <?php if ($logo): ?>
-        <img src="<?= e(media_url($logo['id'])) ?>" width="<?= (int)$logo['width'] ?>" height="<?= (int)$logo['height'] ?>" alt="<?= e($siteName) ?>">
+        <img src="<?= e($logoSrc) ?>" width="<?= (int)$logo['width'] ?>" height="<?= (int)$logo['height'] ?>" alt="<?= e($siteName) ?>">
       <?php else: ?>
         <span class="site-logo-text"><?= e($siteName) ?></span>
       <?php endif ?>
