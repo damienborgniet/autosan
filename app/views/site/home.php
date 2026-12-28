@@ -6,6 +6,7 @@ $link = fn($u, $fallback) => e($u ?: $fallback);
 // Fond du bandeau : le temporaire pendant sa période, sinon l'habituel
 $hero = current_banner($c['hero'], date('Y-m-d'));
 $url = fn($id) => isset($media[$id]) ? media_url($id) : '';
+$animated = require __DIR__ . '/icons.php';
 $video = $hero['type'] === 'video' && $hero['video'] && is_file(video_dir() . '/' . $hero['video']) ? $hero['video'] : '';
 // Image affichée tant que la vidéo n'est pas chargée : celle choisie, sinon sa première image
 $poster = $video ? ($url($hero['poster']) ?: video_poster_url($video) ?: $url($hero['image'])) : $url($hero['image']);
@@ -41,7 +42,7 @@ $poster = $video ? ($url($hero['poster']) ?: video_poster_url($video) ?: $url($h
     <div class="expertise-grid">
       <?php foreach ($c['expertise']['items'] as $it): ?>
         <div class="expertise-item">
-          <?= img_tag($media[$it['icon']] ?? null, ['small' => true, 'alt' => '']) ?>
+          <?= $animated[$it['icon']] ?? img_tag($media[$it['icon']] ?? null, ['small' => true, 'alt' => '']) ?>
           <h3><?= e($it['title']) ?></h3>
           <p><?= e($it['text']) ?></p>
         </div>

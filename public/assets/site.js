@@ -104,6 +104,23 @@
     }, parseInt(box.getAttribute('data-interval'), 10) || 4500);
   });
 
+  /* ---- Icônes animées : une fois à l'apparition, puis au survol (moins de 5 s, WCAG 2.2.2) ---- */
+  var icons = document.querySelectorAll('.xicon');
+  if (icons.length) {
+    var play = function (icon) {
+      if (reduced || motionOff() || icon.classList.contains('play')) return;
+      icon.classList.add('play');
+      setTimeout(function () { icon.classList.remove('play'); }, 3200);
+    };
+    var seen = window.IntersectionObserver && new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { play(en.target); seen.unobserve(en.target); } });
+    }, { threshold: 0.8 });
+    icons.forEach(function (icon) {
+      if (seen) seen.observe(icon);
+      icon.parentNode.addEventListener('mouseenter', function () { play(icon); });
+    });
+  }
+
   /* ---- Galerie de la fiche véhicule ---- */
   document.querySelectorAll('[data-gallery]').forEach(function (g) {
     var main = g.querySelector('[data-main]');
