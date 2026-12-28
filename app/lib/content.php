@@ -123,7 +123,10 @@ function page_defs(): array
         'gardiennage' => ['label' => 'Gardiennage véhicule', 'path' => '/gardiennage-vehicule-2/', 'fields' => simple_page_fields()],
         'garanties' => ['label' => 'Garanties', 'path' => '/garanties/', 'fields' => simple_page_fields()],
         'contact' => ['label' => 'Contactez-nous', 'path' => '/contactez-nous/', 'fields' => [
-            f('text', 'title', 'Titre (H1)'),
+            f('text', 'title', 'Surtitre'),
+            f('text', 'heading', 'Grand titre (H1) — vide = « Parlons de votre prochain véhicule. »'),
+            f('textarea', 'intro', 'Texte sous le titre'),
+            f('image', 'image', 'Photo du bandeau (vide = photo par défaut)'),
             f('url', 'mapUrl', 'Adresse de la carte intégrée (uMap / OpenStreetMap)'),
             f('richtext', 'extra', 'Texte complémentaire (optionnel)'),
         ]],

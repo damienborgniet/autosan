@@ -328,22 +328,38 @@ body:has(.lightbox[open]) { overflow: hidden; }
 .car-contact p { margin: 0; }
 
 /* ---------- Contact ---------- */
-.contact-map { height: 280px; background: #ddd; }
-.contact-map iframe { width: 100%; height: 100%; border: 0; display: block; }
-.contact-page { padding-top: 80px; }
-.contact-blocks { font-style: normal; }
-.contact-label { font-size: 19px; line-height: 1.4; font-weight: 500; color: var(--heading); margin: 0 0 18px; }
-.contact-value { font-size: 22px; line-height: 33px; color: var(--text); margin: 0 0 60px; }
-.contact-value a { color: var(--red); }
-.contact-value a.tel { color: var(--text); }
-.hours-wrap { overflow-x: auto; margin-bottom: 30px; }
-.hours-wrap:focus-visible { outline-offset: 4px; }
-.hours { border-collapse: collapse; text-align: center; min-width: 560px; }
-.hours th, .hours td { border: 1px solid #e5e5e5; padding: 15px 8px; }
-.hours th { font-weight: 400; font-size: 16px; width: 87px; }
-.hours td { font-size: 12px; line-height: 18px; color: #444; }
-.hours td strong { font-weight: 600; }
-.hours td.closed { color: #666; }
+.contact-page { padding-bottom: 60px; }
+.contact-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 53%); align-items: center; }
+.contact-hero-text.container { padding: 30px 30px 30px max(20px, calc((100vw - var(--container)) / 2 + 10px)); margin: 0; max-width: none; }
+.contact-kicker { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; color: var(--red); font-weight: 600; font-size: 15px; text-transform: uppercase; }
+.contact-kicker::before { content: ''; width: 44px; height: 2px; background: var(--red); }
+.contact-hero h1 { margin: 0 0 18px; font-size: clamp(30px, 3.6vw, 52px); line-height: 1.12; font-weight: 700; color: var(--heading); }
+.contact-hero h1 span { color: var(--red); }
+.contact-intro { margin: 0; }
+.contact-photo { width: 100%; height: 100%; max-height: 360px; object-fit: cover; object-position: right center; clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%); }
+.contact-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin: 30px 0 24px; }
+.contact-card, .contact-panel { border: 1px solid #ececec; border-radius: 16px; box-shadow: 0 2px 10px rgba(0, 0, 0, .04); background: #fff; }
+.contact-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 20px; padding: 24px; }
+.contact-card h2, .contact-panel h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.3; font-weight: 700; color: var(--heading); }
+.contact-card p, .contact-card address { margin: 0; font-style: normal; color: var(--heading); line-height: 1.7; overflow-wrap: anywhere; }
+.contact-card p a { color: inherit; }
+.contact-icon { display: inline-flex; align-items: center; justify-content: center; width: 70px; height: 70px; border-radius: 12px; background: #fdecee; color: var(--red); }
+.contact-page svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.contact-page .contact-icon svg { width: 34px; height: 34px; }
+.contact-action { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 10px; border-radius: 10px; background: var(--red); color: #fff; font-weight: 600; }
+.contact-action:hover { background: var(--red-dark); color: #fff; }
+.contact-bottom { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; margin-bottom: 30px; }
+.contact-panel { padding: 24px; }
+.contact-panel h2 { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.contact-panel h2 svg { color: var(--red); }
+.contact-page .contact-panel h2 svg { width: 36px; height: 36px; }
+.hours { width: 100%; border-collapse: collapse; text-align: left; }
+.hours th, .hours td { padding: 9px 12px; border-bottom: 1px solid #eee; font-size: 15px; }
+.hours th { font-weight: 700; color: var(--heading); }
+.hours td span { display: inline-block; min-width: 130px; white-space: nowrap; }
+.hours tr.closed { background: #efefef; }
+.contact-map { padding: 10px; min-height: 340px; display: flex; }
+.contact-map iframe { width: 100%; min-height: 320px; flex: 1; border: 0; border-radius: 10px; }
 
 /* ---------- Formulaire reprise ---------- */
 .reprise-form { margin-top: 40px; }
@@ -557,10 +573,16 @@ body:has(.lightbox[open]) { overflow: hidden; }
   .details-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .equipment { columns: 1; }
   .car-contact { padding: 20px; }
+  .contact-hero { grid-template-columns: minmax(0, 1fr); }
+  .contact-hero-text.container { padding: 35px 20px 20px; }
+  .contact-photo { height: 180px; clip-path: none; }
+  .contact-card { padding: 18px; gap: 14px; }
+  .contact-icon { width: 52px; height: 52px; }
+  .contact-panel { padding: 16px; }
+  .contact-map { padding: 8px; }
+  .hours th, .hours td { padding: 8px 4px; font-size: 14px; }
+  .hours td span { min-width: 0; margin-right: 10px; }
 
-  .contact-map { height: 240px; }
-  .contact-page { padding-top: 45px; }
-  .contact-value { font-size: 19px; line-height: 29px; margin-bottom: 35px; }
 
   .reprise-form .row-2, .reprise-form .row-3 { grid-template-columns: 1fr; }
   .field { margin-bottom: 20px; }
