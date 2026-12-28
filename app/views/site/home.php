@@ -79,7 +79,7 @@ $poster = $video ? ($url($hero['poster']) ?: video_poster_url($video) ?: $url($h
     <div class="home-stock-grid">
       <?php foreach ($cars as $car): $href = '/occasions/' . $car['slug'] . '/'; ?>
         <article class="home-car">
-          <a href="<?= e($href) ?>" class="home-car-img"><?= img_tag($car['images'][0] ?? null, ['small' => true, 'alt' => car_full_title($car)]) ?></a>
+          <a href="<?= e($href) ?>" class="home-car-img" tabindex="-1" aria-hidden="true"><?= img_tag($car['images'][0] ?? null, ['small' => true, 'alt' => car_full_title($car)]) ?></a>
           <h3><a href="<?= e($href) ?>"><?= e(car_full_title($car)) ?></a></h3>
         </article>
       <?php endforeach ?>

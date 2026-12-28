@@ -93,6 +93,7 @@ $logoSrc = !$logo ? '' : ($logo['id'] === '8915d741-2ce2-4c93-b02b-b86fa81d9d9f'
   </p>
 </div>
 <?php endif ?>
+<script src="<?= e($asset('a11y.js')) ?>" defer></script>
 <script src="<?= e($asset('site.js')) ?>" defer></script>
 </body>
 </html>

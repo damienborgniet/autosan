@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // « Arrêter les animations » du module d'accessibilité (a11y.js)
+  var motionOff = function () { return document.documentElement.classList.contains('a11y-motion'); };
 
   /* Bouton « Pause / Lecture » pour toute animation automatique de plus de 5 s (WCAG 2.2.2) */
   var ICON_PAUSE = '<svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="2" y="1" width="3.5" height="12"/><rect x="8.5" y="1" width="3.5" height="12"/></svg>';
@@ -36,7 +38,7 @@
     };
     // Menu mobile ouvert : le reste de la page devient inerte, pour que le focus clavier
     // ne parte pas derrière le menu plein écran (WCAG 2.4.3 / 2.4.11).
-    var behind = document.querySelectorAll('main, .site-footer, .cookie-bar, .skip-link');
+    var behind = document.querySelectorAll('main, .site-footer, .cookie-bar, .skip-link, .a11y');
     var setOpenA11y = function (open) {
       setOpen(open);
       behind.forEach(function (el) { if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
@@ -59,9 +61,14 @@
       heroVideo.muted = true; // garantie supplémentaire : jamais de son
       var p = heroVideo.play && heroVideo.play();
       if (p && p.catch) p.catch(function () {}); // lecture auto refusée : l'image de fond reste visible
-      pauseButton(heroVideo.parentNode, 'la vidéo de fond', function (paused) {
-        if (paused) heroVideo.pause(); else { var q = heroVideo.play(); if (q && q.catch) q.catch(function () {}); }
-      });
+      var videoPaused = false;
+      var playVideo = function () {
+        if (videoPaused || motionOff()) { heroVideo.pause(); return; }
+        var q = heroVideo.play(); if (q && q.catch) q.catch(function () {});
+      };
+      pauseButton(heroVideo.parentNode, 'la vidéo de fond', function (paused) { videoPaused = paused; playVideo(); });
+      document.addEventListener('autosan:a11y', playVideo);
+      playVideo();
     }
   }
 
@@ -90,7 +97,7 @@
     var i = 0;
     var ctl = pauseButton(box.parentNode, 'le diaporama', function () {});
     setInterval(function () {
-      if (ctl.isPaused() || document.hidden) return;
+      if (ctl.isPaused() || motionOff() || document.hidden) return;
       imgs[i].classList.remove('active'); imgs[i].setAttribute('aria-hidden', 'true');
       i = (i + 1) % imgs.length;
       imgs[i].classList.add('active'); imgs[i].removeAttribute('aria-hidden');
@@ -106,12 +113,13 @@
     var full = g.querySelector('[data-full]');
     var zoom = g.querySelector('[data-zoom]');
     var toast = g.querySelector('[data-toast]');
-    var index = 0, hover = false, focused = false;
+    var index = 0, hover = false, focused = false, panX = 50, panY = 50;
 
     var setZoom = function (on) {
       box.classList.toggle('is-zoomed', on);
       zoom.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (on) main.sizes = '1400px'; else main.style.transformOrigin = '';
+      panX = panY = 50;
     };
     var syncFull = function () { full.src = main.getAttribute('src'); full.srcset = main.srcset; full.sizes = '100vw'; full.alt = main.alt; };
     var pad = function (i) { return (i < 10 ? '0' : '') + i; };
@@ -139,9 +147,16 @@
     thumbs.forEach(function (t, k) { t.querySelector('button').addEventListener('click', function () { show(k); }); });
     g.querySelectorAll('[data-prev]').forEach(function (b) { b.addEventListener('click', function () { show(index - 1); }); });
     g.querySelectorAll('[data-next]').forEach(function (b) { b.addEventListener('click', function () { show(index + 1); }); });
+    var ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     g.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft') show(index - 1);
-      if (e.key === 'ArrowRight') show(index + 1);
+      var a = ARROWS[e.key];
+      if (!a) return;
+      if (box.classList.contains('is-zoomed')) { // photo agrandie : les flèches la déplacent
+        e.preventDefault();
+        panX = Math.max(0, Math.min(100, panX + a[0] * 10));
+        panY = Math.max(0, Math.min(100, panY + a[1] * 10));
+        main.style.transformOrigin = panX + '% ' + panY + '%';
+      } else if (a[0]) show(index + a[0]);
     });
     g.querySelector('[data-expand]').addEventListener('click', open);
     var more = g.querySelector('[data-more]');
@@ -155,7 +170,11 @@
       var r = box.getBoundingClientRect();
       main.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + '% ' + ((e.clientY - r.top) / r.height * 100) + '%';
     };
-    zoom.addEventListener('click', function () { setZoom(!box.classList.contains('is-zoomed')); });
+    zoom.addEventListener('click', function () {
+      var on = !box.classList.contains('is-zoomed');
+      setZoom(on);
+      if (on) say('Zoom : flèches pour déplacer la photo');
+    });
     box.addEventListener('pointermove', pan);
 
     /* Balayage au doigt */
@@ -190,7 +209,7 @@
     if (!reduced && thumbs.length > 1) {
       var ctl = pauseButton(g.querySelector('.gallery-tools'), 'le défilement automatique des photos', function () {}, zoom);
       setInterval(function () {
-        if (!hover && !focused && !dialog.open && !box.classList.contains('is-zoomed') && !ctl.isPaused() && !document.hidden) show(index + 1);
+        if (!hover && !focused && !dialog.open && !box.classList.contains('is-zoomed') && !ctl.isPaused() && !motionOff() && !document.hidden) show(index + 1);
       }, 4000);
     }
   });

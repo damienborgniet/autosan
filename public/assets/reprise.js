@@ -140,6 +140,13 @@
   /* Remplace un <select> ou <input> par un sélecteur, en gardant le champ d'origine (caché) pour l'envoi du formulaire. */
   function mount(source, picker, labelFor) {
     source.parentNode.insertBefore(picker.root, source.nextSibling);
+    // Champ sans <label> (indicatif) : son nom est repris sur le bouton, avec la valeur choisie
+    var name = !labelFor && source.getAttribute('aria-label');
+    if (name) {
+      var tag = el('span', 'sr-only', name); tag.id = picker.btn.id + '-name';
+      picker.root.insertBefore(tag, picker.root.firstChild);
+      picker.btn.setAttribute('aria-labelledby', tag.id + ' ' + picker.btn.id);
+    }
     if (labelFor) {
       var f = fieldOf(source), lab = f && f.querySelector('label[for="' + source.id + '"]');
       if (lab) lab.setAttribute('for', picker.btn.id);

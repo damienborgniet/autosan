@@ -13,13 +13,13 @@ $a = fn($name) => 'id="f-' . $name . '" name="' . $name . '"' . (isset($err[$nam
 /** Groupe de choix (boutons radio présentés en pastilles). $icons : valeur => SVG interne (facultatif). */
 $choice = function (string $name, string $legend, array $options, string $current, array $icons = [], bool $required = false) use ($err) {
     $has = isset($err[$name]);
-    $h = '<fieldset class="choice' . ($has ? ' has-error' : '') . '"><legend>' . e($legend) . '</legend><div class="choice-list">';
+    $h = '<fieldset class="choice' . ($has ? ' has-error' : '') . '"' . ($has ? ' aria-describedby="e-' . $name . '"' : '') . '><legend>' . e($legend) . '</legend><div class="choice-list">';
     foreach ($options as $i => $o) {
         $icon = isset($icons[$o]) ? '<svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' . $icons[$o] . '</svg>' : '';
         $h .= '<label class="chip"><input type="radio" name="' . $name . '" value="' . e($o) . '"' . ($o === $current ? ' checked' : '') . ($required && $i === 0 ? ' required' : '') . '>'
             . '<span>' . $icon . '<b>' . e($o) . '</b></span></label>';
     }
-    return $h . '</div>' . ($has ? '<span class="field-error">' . e($err[$name]) . '</span>' : '') . '</fieldset>';
+    return $h . '</div>' . ($has ? '<span class="field-error" id="e-' . $name . '">' . e($err[$name]) . '</span>' : '') . '</fieldset>';
 };
 
 // Icônes des carburants (tracés simples, couleur héritée du texte)
