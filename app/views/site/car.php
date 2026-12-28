@@ -92,8 +92,8 @@ $co = $s['company'];
 
   <section class="car-contact">
     <p>
-      Intéressé par ce véhicule ? Contactez-nous au <a href="<?= e(tel_href($co['phone'])) ?>"><?= e($co['phone']) ?></a>
-      <?php if ($co['mobile']): ?> ou au <a href="<?= e(tel_href($co['mobile'])) ?>"><?= e($co['mobile']) ?></a><?php endif ?><?php if ($co['email']): ?>, ou par e-mail : <a href="mailto:<?= e($co['email']) ?>?subject=<?= rawurlencode($title) ?>"><?= e($co['email']) ?></a><?php endif ?>.
+      Intéressé par ce véhicule ? Contactez-nous au <a href="<?= e(tel_href($co['phone'])) ?>" title="Appeler le <?= e($co['phone']) ?>"><?= e($co['phone']) ?></a>
+      <?php if ($co['mobile']): ?> ou au <a href="<?= e(tel_href($co['mobile'])) ?>" title="Appeler le <?= e($co['mobile']) ?>"><?= e($co['mobile']) ?></a><?php endif ?><?php if ($co['email']): ?>, ou par e-mail : <a href="mailto:<?= e($co['email']) ?>?subject=<?= rawurlencode($title) ?>"><?= e($co['email']) ?></a><?php endif ?>.
     </p>
   </section>
 </div>

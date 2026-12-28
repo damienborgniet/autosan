@@ -2,7 +2,6 @@
 /** @var array $c @var array $s */
 $co = $s['company'];
 $map = str_starts_with($c['mapUrl'], 'https://umap.openstreetmap.fr/') ? $c['mapUrl'] : '';
-$heading = $c['heading'] ?: 'Parlons de votre prochain véhicule.';
 $intro = $c['intro'] ?: "Une question sur un véhicule, une reprise ou un service ?\nN’hésitez pas à nous contacter, nous vous répondons avec plaisir.";
 $photo = $c['image'] ? media_url($c['image']) : '/assets/contact-hero.webp?v=' . (@filemtime(PUBLIC_DIR . '/assets/contact-hero.webp') ?: 1);
 $city = trim($co['postalCode'] . ' ' . $co['city']);
@@ -18,8 +17,7 @@ $clockIcon = $icon('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2');
 <div class="contact-page">
   <header class="contact-hero">
     <div class="container contact-hero-text">
-      <p class="contact-kicker"><?= e($c['title'] ?: 'Contactez-nous') ?></p>
-      <h1><?= e(rtrim($heading, '.')) ?><?php if (str_ends_with($heading, '.')): ?><span>.</span><?php endif ?></h1>
+      <h1 class="page-title"><?= e($c['title'] ?: 'Contactez-nous') ?></h1>
       <p class="contact-intro"><?= nl2br(e($intro)) ?></p>
     </div>
     <img class="contact-photo" src="<?= e($photo) ?>" alt="" width="817" height="309" fetchpriority="high">
@@ -32,7 +30,7 @@ $clockIcon = $icon('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2');
           <span class="contact-icon"><?= $phoneIcon ?></span>
           <div>
             <h2>Téléphone</h2>
-            <?php foreach (array_filter([$co['phone'], $co['mobile']]) as $tel): ?><p><a href="<?= e(tel_href($tel)) ?>"><?= e($tel) ?></a></p><?php endforeach ?>
+            <?php foreach (array_filter([$co['phone'], $co['mobile']]) as $tel): ?><p><a href="<?= e(tel_href($tel)) ?>" title="Appeler le <?= e($tel) ?>"><?= e($tel) ?></a></p><?php endforeach ?>
           </div>
           <a class="contact-action" href="<?= e(tel_href($co['phone'] ?: $co['mobile'])) ?>"><?= $phoneIcon ?>Appeler le garage</a>
         </section>
