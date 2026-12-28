@@ -92,22 +92,24 @@ function unsuspend_user(int $id): void
 function attempt_login(string $email, string $password)
 {
     $email = mb_strtolower(trim($email));
+    // bcrypt refuse l'octet nul (password_hash lève une erreur) : traité comme un mot de passe faux
+    if (str_contains($password, "\0")) $password = '';
     $keys = ['login-ip:' . client_ip(), 'login-email:' . $email];
     db_exec('DELETE FROM login_lockouts WHERE locked_until < ? AND updated_at < ?', [time(), time() - LOCK_FORGET]);
     foreach ($keys as $k) {
         if ($w = lockout_remaining($k)) return 'Trop de tentatives. Réessayez dans ' . lockout_wait_text($w) . '.';
     }
     $user = db_one('SELECT id, password_hash, session_version, totp_secret, suspended_at FROM users WHERE email = ?', [$email]);
-    // Vérification exécutée même si le compte n'existe pas (temps de réponse constant)
-    $hash = $user['password_hash'] ?? password_hash('autosan-dummy-password', PASSWORD_DEFAULT);
-    $ok = password_verify($password, $hash);
+    // Même travail que le compte existe ou non (un seul calcul bcrypt), pour ne pas révéler les adresses
+    if ($user) $ok = password_verify($password, $user['password_hash']);
+    else { password_hash($password, PASSWORD_DEFAULT); $ok = false; }
     if (!$user || !$ok) {
         $levels = array_map('lockout_fail', $keys);
         if ($levels[1] >= 3 && $user && suspend_user((int)$user['id'], 'Trop de tentatives de connexion échouées')) {
             send_mail($email, 'Votre compte Autosan a été suspendu',
                 "Bonjour,\n\nVotre compte d'administration du site Autosan a été suspendu après plusieurs tentatives de connexion échouées.\n"
                 . "Si vous êtes à l'origine de ces tentatives, demandez à un administrateur du site de le réactiver.\n");
-            return 'Ce compte a été suspendu après trop de tentatives. Contactez un administrateur du site.';
+            // Pas de message particulier à l'écran (il révélerait que le compte existe) : la personne est prévenue par e-mail
         }
         if (max($levels) > 0) return 'Trop de tentatives. Réessayez dans ' . lockout_wait_text(max(lockout_remaining($keys[0]), lockout_remaining($keys[1]))) . '.';
         return 'E-mail ou mot de passe incorrect.';
@@ -205,6 +207,7 @@ const PASSWORD_RULES = [
 
 function password_problem(string $pw): ?string
 {
+    if (str_contains($pw, "\0")) return 'Le mot de passe contient un caractère non autorisé.';
     if (strlen($pw) > 72) return 'Le mot de passe est trop long (72 octets maximum).'; // limite de bcrypt
     $missing = [];
     if (mb_strlen($pw) < 12) $missing[] = PASSWORD_RULES['len'];

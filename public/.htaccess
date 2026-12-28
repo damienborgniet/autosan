@@ -6,10 +6,11 @@ AddDefaultCharset UTF-8
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
-  # Redirection vers HTTPS et www (décommentez une fois le certificat SSL actif)
-  # RewriteCond %{HTTPS} off [OR]
-  # RewriteCond %{HTTP_HOST} !^www\. [NC]
-  # RewriteRule ^ https://www.autosan.be%{REQUEST_URI} [L,R=301]
+  # HTTP -> HTTPS (mots de passe et formulaires jamais en clair), sur le même nom de domaine
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{HTTP_HOST} ^(www\.)?autosan\.be$ [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
   # Sauvegarde de l'ancien site : jamais accessible depuis le web
   RewriteRule ^backup(/|$) - [F,L]

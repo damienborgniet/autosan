@@ -4,7 +4,7 @@ declare(strict_types=1);
 function abs_url(string $path): string
 {
     if (preg_match('#^https?://#', $path)) return $path;
-    $base = SITE_URL ?: ((is_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    $base = SITE_URL ?: ((is_https() ? 'https://' : 'http://') . known_host());
     return $base . '/' . ltrim($path, '/');
 }
 

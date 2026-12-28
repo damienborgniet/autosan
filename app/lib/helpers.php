@@ -20,6 +20,13 @@ function uuid4(): string
     return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4));
 }
 
+/** En-tête Host, seulement s'il est connu : il vient du visiteur et sert à construire les liens envoyés par e-mail. */
+function known_host(): string
+{
+    $h = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+    return preg_match('/^((www\.)?autosan\.be|localhost|127\.0\.0\.1)(:\d+)?$/', $h) ? $h : 'www.autosan.be';
+}
+
 function is_https(): bool
 {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')

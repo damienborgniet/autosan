@@ -4,6 +4,8 @@ config.php
 # Base SQLite (créée automatiquement au premier lancement)
 data/*.sqlite
 data/*.sqlite-*
+# Sauvegardes automatiques : comptes et données des clients
+data/backups/
 
 # Outils locaux (PHP portable, MariaDB de test)
 .tools/
