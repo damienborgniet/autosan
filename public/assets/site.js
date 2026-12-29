@@ -75,12 +75,16 @@
   /* ---- Bandeau cookies ---- */
   var bar = document.querySelector('.cookie-bar');
   if (bar) {
-    var KEY = 'autosan-cookie-consent';
+    var KEY = 'autosan-consent-2';
     var stored = null;
     try { stored = localStorage.getItem(KEY); } catch (e) {}
     // Hauteur du bandeau exposée au CSS : le défilement vers un élément focalisé en tient compte (WCAG 2.4.11)
     var setCookieH = function () { document.documentElement.style.setProperty('--cookie-h', bar.hidden ? '0px' : bar.offsetHeight + 'px'); };
     if (!stored) { bar.hidden = false; setCookieH(); window.addEventListener('resize', setCookieH); }
+    // « Gérer les cookies » (bas de page) : retirer son accord aussi facilement qu'on l'a donné
+    document.querySelectorAll('[data-consent-open]').forEach(function (b) {
+      b.addEventListener('click', function () { bar.hidden = false; setCookieH(); bar.querySelector('button').focus(); });
+    });
     bar.addEventListener('click', function (e) {
       var v = e.target.getAttribute && e.target.getAttribute('data-consent');
       if (!v) return;
@@ -278,7 +282,7 @@
     if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
     var ret = null; // « visiteur qui revient » : seulement si les cookies ont été acceptés
     try {
-      if (localStorage.getItem('autosan-cookie-consent') === 'accepted') {
+      if (localStorage.getItem('autosan-consent-2') === 'accepted') {
         ret = sessionStorage.getItem('autosan-ret');
         if (ret === null) {
           var last = +localStorage.getItem('autosan-last-visit') || 0;
@@ -292,10 +296,13 @@
       }
     } catch (e) { ret = null; }
 
+    var geo = 0; // pays et province : seulement après « Accepter »
+    try { geo = localStorage.getItem('autosan-consent-2') === 'accepted' ? 1 : 0; } catch (e) {}
+
     var hit = null, shown = Date.now(), total = 0, visible = !document.hidden;
     fetch('/stats/vue/', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true,
-      body: JSON.stringify({ p: location.pathname, r: document.referrer, ret: ret })
+      body: JSON.stringify({ p: location.pathname, r: document.referrer, ret: ret, geo: geo })
     }).then(function (r) { return r.json(); }).then(function (d) { if (d && d.h) hit = d.h; }).catch(function () {});
 
     var send = function () {

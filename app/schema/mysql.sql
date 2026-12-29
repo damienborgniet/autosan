@@ -126,6 +126,8 @@ CREATE TABLE IF NOT EXISTS stats_hits (
   device VARCHAR(10) NOT NULL DEFAULT '',
   returning_visitor TINYINT NULL,
   duration INT NOT NULL DEFAULT 0,
+  country VARCHAR(2) NOT NULL DEFAULT '',
+  region VARCHAR(8) NOT NULL DEFAULT '',
   INDEX idx_stats_day (day),
   INDEX idx_stats_visitor (visitor, created_at),
   INDEX idx_stats_visit (visit)

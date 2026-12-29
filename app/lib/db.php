@@ -71,6 +71,7 @@ function db_migrate(PDO $pdo): void
 {
     try {
         $pdo->query('SELECT suspended_at FROM users LIMIT 1');
+        $pdo->query('SELECT country FROM stats_hits LIMIT 1');
         return; // dernière migration déjà appliquée
     } catch (PDOException $e) {
         // à appliquer
@@ -98,6 +99,13 @@ function db_migrate(PDO $pdo): void
     }
     // Les CREATE TABLE IF NOT EXISTS du schéma ajoutent les nouvelles tables sans toucher aux autres
     db_run_sql_file($pdo, APP_DIR . '/schema/' . db_driver($pdo) . '.sql');
+    try {
+        $pdo->query('SELECT country FROM stats_hits LIMIT 1');
+    } catch (PDOException $e) {
+        // Localisation approximative des visites (pays, province ou région)
+        $pdo->exec("ALTER TABLE stats_hits ADD COLUMN country VARCHAR(2) NOT NULL DEFAULT ''");
+        $pdo->exec("ALTER TABLE stats_hits ADD COLUMN region VARCHAR(8) NOT NULL DEFAULT ''");
+    }
 }
 
 function db_run_sql_file(PDO $pdo, string $file): void

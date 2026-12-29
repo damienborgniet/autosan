@@ -114,7 +114,9 @@ CREATE TABLE IF NOT EXISTS stats_hits (
   referrer VARCHAR(120) NOT NULL DEFAULT '',
   device VARCHAR(10) NOT NULL DEFAULT '',
   returning_visitor INTEGER NULL,
-  duration INTEGER NOT NULL DEFAULT 0
+  duration INTEGER NOT NULL DEFAULT 0,
+  country VARCHAR(2) NOT NULL DEFAULT '',
+  region VARCHAR(8) NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_stats_day ON stats_hits(day);
 CREATE INDEX IF NOT EXISTS idx_stats_visitor ON stats_hits(visitor, created_at);

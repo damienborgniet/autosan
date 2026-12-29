@@ -660,65 +660,42 @@ body.menu-open .a11y { display: none; }
 .xicon { color: #bb071c; overflow: hidden; }
 .xicon .ring { fill: none; stroke: currentColor; stroke-width: 5; }
 .xicon .line { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.xicon .line.solid { fill: #fff; }
 .xicon .fill { fill: currentColor; }
 .xicon .hole { fill: #fff; }
-.xicon .glint, .xicon .spoke, .xicon .shine { opacity: 0; }
-.xicon .shine { fill: #fff; }
-.xicon .tick, .xicon .row { stroke-dasharray: 1 1; }
-/* Loupe : elle parcourt le véhicule, un reflet passe sur le verre */
-.xicon-search.play .glass { animation: x-scan 2.8s ease-in-out; }
-.xicon-search.play .glint { animation: x-glint 2.8s ease-in-out; }
-@keyframes x-scan { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-34px, -20px) rotate(-3deg); } 45% { transform: translate(38px, -28px); } 70% { transform: translate(22px, 26px) rotate(3deg); } }
-@keyframes x-glint { 0%, 15%, 100% { opacity: 0; stroke-dasharray: 0 1; } 35%, 70% { opacity: 1; stroke-dasharray: 1 1; } }
-/* Financement : la conversation s'engage, la pièce pivote */
-.xicon-finance .front { transform-origin: 130px 268px; }
-.xicon-finance .back { transform-origin: 282px 282px; }
+.xicon .tick, .xicon .row, .xicon .speed { stroke-dasharray: 1 1; }
+/* Animations sobres : aplats rouge et blanc uniquement, sans fondu, un seul geste par icône. */
+.xicon.play * { animation-timing-function: cubic-bezier(.45, 0, .2, 1); animation-fill-mode: both; }
+
+.xicon-search.play .glass { animation-name: x-scan; animation-duration: 2.4s; }
+@keyframes x-scan { 0%, 100% { transform: translate(0, 0); } 35% { transform: translate(-18px, -10px); } 70% { transform: translate(18px, 8px); } }
+
 .xicon-finance .euro { transform-origin: 175px 178px; }
-.xicon-finance.play .front { animation: x-pop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
-.xicon-finance.play .back { animation: x-pop .6s .7s cubic-bezier(.3, 1.5, .5, 1) both; }
-.xicon-finance.play .euro { animation: x-coin 1.4s 1.4s ease-in-out; }
-@keyframes x-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes x-coin { 0%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(.08); } 50% { transform: scaleX(-1); } }
-/* Nettoyage : un reflet balaie la carrosserie, puis les éclats scintillent */
+.xicon-finance.play .back { animation-name: x-slide; animation-duration: 1.1s; }
+.xicon-finance.play .euro { animation-name: x-breathe; animation-duration: 1.2s; animation-delay: .9s; }
+@keyframes x-slide { from { transform: translate(-38px, -34px); } to { transform: translate(0, 0); } }
+@keyframes x-breathe { 50% { transform: scale(1.1); } }
+
 .xicon-clean .s1 { transform-origin: 197px 115px; }
 .xicon-clean .s2 { transform-origin: 110px 168px; }
 .xicon-clean .s3 { transform-origin: 286px 152px; }
-.xicon-clean.play .shine { animation: x-shine 1.3s .1s ease-in-out 2; }
-.xicon-clean.play .spark { animation: x-spark 1s ease-in-out 2 both; }
-.xicon-clean.play .s1 { animation-delay: .6s; }
-.xicon-clean.play .s2 { animation-delay: .85s; }
-.xicon-clean.play .s3 { animation-delay: 1.1s; }
-@keyframes x-shine { 0% { opacity: .65; transform: translateX(0); } 100% { opacity: .65; transform: translateX(330px); } }
-@keyframes x-spark { 0% { transform: scale(0) rotate(0); } 55% { transform: scale(1.45) rotate(90deg); } 100% { transform: scale(1) rotate(90deg); } }
-/* Contrôles : les lignes s'écrivent, les cases se cochent l'une après l'autre */
-.xicon-list.play .row { animation: x-draw .5s ease-out both; }
-.xicon-list.play .tick { animation: x-draw .4s ease-out both; }
-.xicon-list.play .row:nth-of-type(2), .xicon-list.play .row:nth-of-type(3) { animation-delay: .1s; }
-.xicon-list.play .row:nth-of-type(5), .xicon-list.play .row:nth-of-type(6) { animation-delay: .8s; }
-.xicon-list.play .row:nth-of-type(8), .xicon-list.play .row:nth-of-type(9) { animation-delay: 1.5s; }
-.xicon-list.play .tick:nth-of-type(1) { animation-delay: .5s; }
-.xicon-list.play .tick:nth-of-type(4) { animation-delay: 1.2s; }
-.xicon-list.play .tick:nth-of-type(7) { animation-delay: 1.9s; }
-@keyframes x-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
-/* Essai : le moteur démarre, les phares clignent, le volant tourne */
+.xicon-clean.play .spark { animation-name: x-spark; animation-duration: 1.2s; }
+.xicon-clean.play .s2 { animation-delay: .35s; }
+.xicon-clean.play .s3 { animation-delay: .7s; }
+@keyframes x-spark { 0% { transform: scale(0); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+.xicon-list.play .tick { animation-name: x-draw; animation-duration: .6s; }
+.xicon-list.play .tick:nth-of-type(1) { animation-delay: .2s; }
+.xicon-list.play .tick:nth-of-type(4) { animation-delay: .7s; }
+.xicon-list.play .tick:nth-of-type(7) { animation-delay: 1.2s; }
+@keyframes x-draw { from { stroke-dashoffset: 1; visibility: hidden; } 1% { visibility: visible; } to { stroke-dashoffset: 0; visibility: visible; } }
+
 .xicon-drive .wheel { transform-origin: 260px 230px; }
-.xicon-drive.play .wheel { animation: x-steer 2.6s .3s ease-in-out; }
-.xicon-drive.play .body { animation: x-engine .12s linear 8; }
-.xicon-drive.play .lamp { animation: x-blink .5s .5s 3; }
-@keyframes x-steer { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-65deg); } 60% { transform: rotate(55deg); } 82% { transform: rotate(-12deg); } }
-@keyframes x-engine { 50% { transform: translateY(-4px); } }
-@keyframes x-blink { 50% { fill: #ffc83d; } }
-/* Livraison : le camion arrive, ses roues tournent, puis il s'arrête */
-.xicon-delivery .w1 { transform-origin: 166px 246px; }
-.xicon-delivery .w2 { transform-origin: 285px 246px; }
-.xicon-delivery.play .truck { animation: x-arrive 2.4s cubic-bezier(.2, .7, .3, 1); }
-.xicon-delivery.play .load { animation: x-engine .3s ease-in-out 7; }
-.xicon-delivery.play .w { animation: x-roll 2.4s cubic-bezier(.2, .7, .3, 1); }
-.xicon-delivery.play .spoke { animation: x-show 2.4s; }
-.xicon-delivery.play .speed { animation: x-wind .45s linear 5; }
-.xicon-delivery.play .v2 { animation-delay: .12s; }
-.xicon-delivery.play .v3 { animation-delay: .24s; }
+.xicon-drive.play .wheel { animation-name: x-steer; animation-duration: 2.4s; }
+@keyframes x-steer { 0%, 100% { transform: rotate(0); } 33% { transform: rotate(-32deg); } 70% { transform: rotate(24deg); } }
+
+.xicon-delivery.play .truck { animation-name: x-arrive; animation-duration: 1.8s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+.xicon-delivery.play .speed { animation-name: x-draw; animation-duration: .5s; animation-delay: 1.3s; }
 @keyframes x-arrive { from { transform: translateX(-330px); } to { transform: translateX(0); } }
-@keyframes x-roll { from { transform: rotate(-900deg); } to { transform: rotate(0); } }
-@keyframes x-show { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes x-wind { 0% { transform: translateX(30px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateX(-45px); opacity: 0; } }
+
+.footer-consent { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }

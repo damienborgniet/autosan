@@ -78,13 +78,13 @@ $logoSrc = !$logo ? '' : ($logo['id'] === '8915d741-2ce2-4c93-b02b-b86fa81d9d9f'
 </main>
 <footer class="site-footer">
   <div class="container">
-    Copyright © <?= e(mb_strtoupper($siteName)) ?> <?= date('Y') ?> | Tous droits réservés | <a href="/mentions-legales/">Mentions légales</a>
+    Copyright © <?= e(mb_strtoupper($siteName)) ?> <?= date('Y') ?> | Tous droits réservés | <a href="/mentions-legales/">Mentions légales</a><?php if ($s['cookies']['text']): ?> | <button type="button" class="footer-consent" data-consent-open>Gérer les cookies</button><?php endif ?>
   </div>
 </footer>
 <?php if ($s['cookies']['text']): ?>
 <div class="cookie-bar" role="region" aria-label="Consentement aux cookies" hidden>
   <p>
-    <span class="cookie-text"><?= e($s['cookies']['text']) ?></span>
+    <span class="cookie-text"><?= e(cookie_text($s['cookies']['text'])) ?></span>
     <span class="cookie-actions">
       <button type="button" class="cookie-btn accept" data-consent="accepted">Accepter</button>
       <button type="button" class="cookie-btn refuse" data-consent="refused">Refuser</button>

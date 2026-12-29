@@ -13,6 +13,8 @@ declare(strict_types=1);
  * - « Visiteurs qui reviennent » et « fréquence » : uniquement pour les visiteurs qui ont
  *   cliqué « Accepter » dans le bandeau cookies (le navigateur garde alors la date de sa
  *   dernière visite et n'envoie qu'un oui/non, jamais d'identifiant).
+ * - Localisation : seuls le pays et, pour la Belgique et ses voisins, la province ou région sont gardés,
+ *   et uniquement pour les visiteurs qui ont cliqué « Accepter ».
  * - Pas de transmission à des tiers ; données brutes supprimées après STATS_RETENTION_DAYS.
  * - Les signaux « Do Not Track » et « Global Privacy Control » sont respectés (aucune mesure).
  */
@@ -20,6 +22,13 @@ declare(strict_types=1);
 const STATS_RETENTION_DAYS = 395; // ≈ 13 mois
 const STATS_VISIT_GAP = 1800;     // 30 min d'inactivité = nouvelle visite
 const STATS_MAX_DURATION = 1800;  // temps sur une page plafonné à 30 min
+
+/** L'ancienne phrase « En poursuivant votre navigation… vous acceptez » n'est pas un consentement valable : elle est remplacée. */
+function cookie_text(string $text): string
+{
+    if (!str_starts_with($text, 'En poursuivant votre navigation')) return $text; // texte personnalisé dans l'admin
+    return 'Avec votre accord, nous mesurons si vous revenez sur ce site et depuis quel pays ou quelle province vous le visitez (déduit de votre adresse IP, qui n’est pas conservée dans les statistiques). Vous pouvez refuser sans aucune conséquence, et changer d’avis à tout moment en bas de page.';
+}
 
 function stats_is_bot(string $ua): bool
 {
@@ -80,8 +89,10 @@ function stats_collect(): never
     $dnt = ($_SERVER['HTTP_DNT'] ?? '') === '1' || ($_SERVER['HTTP_SEC_GPC'] ?? '') === '1';
     if (!is_array($in) || $dnt || stats_is_bot($ua) || stats_is_admin()) json_response(['ok' => false]);
     // Anti-saturation de la base : 300 pages vues par heure et par adresse IP au maximum
-    if (rate_limited('stats:' . client_ip(), 300, 3600)) json_response(['ok' => false]);
-    record_attempt('stats:' . client_ip());
+    // Clé hachée avec le sel du jour : l'adresse IP elle-même n'est pas écrite dans la base
+    $rl = 'stats:' . hash_hmac('sha256', client_ip(), stats_salt(gmdate('Y-m-d')));
+    if (rate_limited($rl, 300, 3600)) json_response(['ok' => false]);
+    record_attempt($rl);
 
     $day = gmdate('Y-m-d');
     $salt = stats_salt($day);
@@ -94,10 +105,13 @@ function stats_collect(): never
         ? $last['visit'] : bin2hex(random_bytes(8));
 
     $ret = $in['ret'] ?? null; // null = pas de consentement : on ne sait pas
-    db_exec('INSERT INTO stats_hits (day, created_at, visitor, visit, path, referrer, device, returning_visitor, duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)', [
+    // Seulement avec l'accord du visiteur. « BE-VAN » ou « US » : l'adresse elle-même n'est pas gardée
+    $zone = ($in['geo'] ?? 0) === 1 ? geo_zone(client_ip()) : '';
+    db_exec('INSERT INTO stats_hits (day, created_at, visitor, visit, path, referrer, device, returning_visitor, duration, country, region) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)', [
         $day, now(), $visitor, $visit, stats_clean_path((string)($in['p'] ?? '/')),
         stats_referrer_host((string)($in['r'] ?? '')), stats_device($ua),
         $ret === null ? null : ((int)$ret ? 1 : 0),
+        substr($zone, 0, 2), strlen($zone) > 2 ? $zone : '',
     ]);
     $id = (int)db()->lastInsertId();
     json_response(['ok' => true, 'h' => stats_sign($id, $day)]);
@@ -149,7 +163,10 @@ function stats_report(int $days): array
         WHERE id IN (SELECT MIN(id) FROM stats_hits WHERE day >= ? GROUP BY visit) GROUP BY referrer ORDER BY visits DESC LIMIT 8", [$from]);
     $devices = db_all('SELECT device, COUNT(DISTINCT visit) AS visits FROM stats_hits WHERE day >= ? GROUP BY device ORDER BY visits DESC', [$from]);
 
-    return compact('cur', 'prev', 'series', 'pages', 'sources', 'devices', 'days');
+    $countries = array_column(db_all("SELECT country, COUNT(DISTINCT visit) AS visits FROM stats_hits WHERE day >= ? AND country <> '' GROUP BY country ORDER BY visits DESC", [$from]), 'visits', 'country');
+    $regions = array_column(db_all("SELECT region, COUNT(DISTINCT visit) AS visits FROM stats_hits WHERE day >= ? AND region <> '' GROUP BY region ORDER BY visits DESC", [$from]), 'visits', 'region');
+
+    return compact('cur', 'prev', 'series', 'pages', 'sources', 'devices', 'countries', 'regions', 'days');
 }
 
 function stats_kpis(string $from, ?string $to): array
