@@ -69,9 +69,9 @@ function db_install_if_needed(PDO $pdo): void
  */
 function db_migrate(PDO $pdo): void
 {
+    db_forget_location($pdo);
     try {
         $pdo->query('SELECT suspended_at FROM users LIMIT 1');
-        $pdo->query('SELECT country FROM stats_hits LIMIT 1');
         return; // dernière migration déjà appliquée
     } catch (PDOException $e) {
         // à appliquer
@@ -99,12 +99,22 @@ function db_migrate(PDO $pdo): void
     }
     // Les CREATE TABLE IF NOT EXISTS du schéma ajoutent les nouvelles tables sans toucher aux autres
     db_run_sql_file($pdo, APP_DIR . '/schema/' . db_driver($pdo) . '.sql');
+}
+
+/** La localisation des visiteurs a été abandonnée : les colonnes et leur contenu sont supprimés. */
+function db_forget_location(PDO $pdo): void
+{
     try {
-        $pdo->query('SELECT country FROM stats_hits LIMIT 1');
+        $pdo->query('SELECT country FROM stats_hits LIMIT 1')->closeCursor();
     } catch (PDOException $e) {
-        // Localisation approximative des visites (pays, province ou région)
-        $pdo->exec("ALTER TABLE stats_hits ADD COLUMN country VARCHAR(2) NOT NULL DEFAULT ''");
-        $pdo->exec("ALTER TABLE stats_hits ADD COLUMN region VARCHAR(8) NOT NULL DEFAULT ''");
+        return; // déjà fait, ou jamais ajoutées
+    }
+    try {
+        $pdo->exec('ALTER TABLE stats_hits DROP COLUMN region');
+        $pdo->exec('ALTER TABLE stats_hits DROP COLUMN country');
+    } catch (PDOException $e) {
+        // SQLite trop ancien pour supprimer une colonne : on vide au moins le contenu
+        $pdo->exec("UPDATE stats_hits SET country = '', region = '' WHERE country <> '' OR region <> ''");
     }
 }
 

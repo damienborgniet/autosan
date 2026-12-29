@@ -132,35 +132,6 @@ $totalDev = max(1, array_sum(array_column($r['devices'], 'visits')));
     </ul>
   </section>
 </div>
-<?php
-$names = geo_json('names') + ['countries' => [], 'regions' => []];
-$zoneList = function (array $visits, array $labels) {
-    $total = max(1, array_sum($visits));
-    echo '<ul class="st-list">';
-    foreach (array_slice($visits, 0, 8, true) as $code => $n) {
-        echo '<li><span>' . e($labels[$code] ?? $code) . '</span><b>' . nf((int)$n) . ' <small class="adm-muted">(' . nf(100 * $n / $total) . ' %)</small></b>'
-            . '<span class="st-meter" aria-hidden="true"><i style="width:' . round(100 * $n / $total) . '%"></i></span></li>';
-    }
-    echo '</ul>';
-    if (!$visits) echo '<p class="adm-muted">Pas encore de visite localisée sur cette période.</p>';
-};
-?>
-<section class="adm-panel">
-  <h2>Visiteurs dans le monde</h2>
-  <div class="st-geo">
-    <?= geo_map('world', $r['countries'], $names['countries'], 'Carte du monde des visites par pays (chiffres dans la liste)') ?>
-    <?php $zoneList($r['countries'], $names['countries']) ?>
-  </div>
-</section>
-
-<section class="adm-panel">
-  <h2>Belgique et pays voisins</h2>
-  <div class="st-geo">
-    <?= geo_map('near', $r['regions'], $names['regions'], 'Carte de la Belgique et des pays voisins, visites par province ou région (chiffres dans la liste)') ?>
-    <?php $zoneList($r['regions'], $names['regions']) ?>
-  </div>
-  <p class="adm-muted">Seuls les visiteurs qui ont cliqué « Accepter » sont localisés. Position approximative, déduite de l'adresse IP (moins précise sur mobile ou avec un VPN). Données de géolocalisation : <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>.</p>
-</section>
 <?php endif ?>
 
 <section class="adm-panel st-notes" id="st-notes">
@@ -169,5 +140,5 @@ $zoneList = function (array $visits, array $labels) {
     <li><strong>Visiteurs uniques</strong> : comptés par jour. Pour protéger la vie privée, un même visiteur n'est pas reconnu d'un jour à l'autre ; sur une période, une personne venue trois jours différents compte donc trois fois.</li>
     <li><strong>Visiteurs qui reviennent</strong> : mesuré uniquement chez les visiteurs qui ont cliqué « Accepter » dans le bandeau cookies (le navigateur retient alors la date de leur dernière visite). Les autres ne sont pas comptés dans ce pourcentage.</li>
   </ol>
-  <p class="adm-muted">Mesure sans cookie et sans service extérieur : aucune adresse IP n'est enregistrée dans les statistiques (seuls le pays et la province ou région en sont déduits), les données restent sur votre hébergement et sont effacées au bout de 13 mois. Les visiteurs dont le navigateur demande à ne pas être suivi (« Do Not Track » ou « Global Privacy Control ») et vos propres visites quand vous êtes connecté ne sont pas comptés. Une visite se termine après 30 minutes d'inactivité.</p>
+  <p class="adm-muted">Mesure sans cookie et sans service extérieur : aucune adresse IP n'est enregistrée, les données restent sur votre hébergement et sont effacées au bout de 13 mois. Les visiteurs dont le navigateur demande à ne pas être suivi (« Do Not Track » ou « Global Privacy Control ») et vos propres visites quand vous êtes connecté ne sont pas comptés. Une visite se termine après 30 minutes d'inactivité.</p>
 </section>

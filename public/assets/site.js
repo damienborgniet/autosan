@@ -296,13 +296,10 @@
       }
     } catch (e) { ret = null; }
 
-    var geo = 0; // pays et province : seulement après « Accepter »
-    try { geo = localStorage.getItem('autosan-consent-2') === 'accepted' ? 1 : 0; } catch (e) {}
-
     var hit = null, shown = Date.now(), total = 0, visible = !document.hidden;
     fetch('/stats/vue/', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true,
-      body: JSON.stringify({ p: location.pathname, r: document.referrer, ret: ret, geo: geo })
+      body: JSON.stringify({ p: location.pathname, r: document.referrer, ret: ret })
     }).then(function (r) { return r.json(); }).then(function (d) { if (d && d.h) hit = d.h; }).catch(function () {});
 
     var send = function () {
